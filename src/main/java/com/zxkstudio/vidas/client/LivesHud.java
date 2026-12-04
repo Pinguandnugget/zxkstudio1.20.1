@@ -13,20 +13,18 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
 /**
- * HUD de vidas: placa oscura con 4 corazones pixel-art encima de la hotbar.
+ * HUD de vidas: 4 corazones blancos pixel-art, sin fondo, encima de la hotbar.
  * Todo se dibuja por codigo (sin texturas), asi la animacion es fluida.
  *
  * Perder una vida: el corazon crece, tiembla, se vuelve verde, se parte en dos y cae,
  * dejando la silueta vacia. Ganar una vida: el corazon se rellena con un "pop" brillante.
- * Con 1 sola vida: el corazon y la placa laten en rojo.
+ * Con 1 sola vida: el corazon late.
  */
 public class LivesHud implements IGuiOverlay {
     // ---- layout (en pixeles de GUI) ----
-    private static final int S = 2;               // cada "pixel" del corazon = 2 px de GUI
-    private static final int GAP = 6;             // espacio entre corazones
-    private static final int PAD_X = 9;
-    private static final int PAD_Y = 7;
-    private static final int BOTTOM_OFFSET = 72;  // distancia desde abajo de la pantalla a la base de la placa
+    private static final int S = 1;               // cada "pixel" del corazon = 1 px de GUI (corazon de 11x10)
+    private static final int GAP = 3;             // espacio entre corazones
+    private static final int BOTTOM_OFFSET = 56;  // distancia desde abajo de la pantalla a la base de los corazones
 
     // ---- duraciones de la animacion (ms) ----
     private static final float GROW_MS = 250f;
@@ -74,12 +72,12 @@ public class LivesHud implements IGuiOverlay {
     }
 
     // ---- paleta ----
-    private static final int RED_TOP = 0xFFFF5566, RED_MID = 0xFFE3243B, RED_BOT = 0xFF9E1028;
-    private static final int RED_OUT = 0xFF3D0510, RED_HL = 0xFFFFC9CF;
+    private static final int BASE_TOP = 0xFFF4F4FA, BASE_MID = 0xFFDCDCE6, BASE_BOT = 0xFFB4B4C4;
+    private static final int BASE_OUT = 0xFF3A3A46, BASE_HL = 0xFFFFFFFF;
     private static final int GRN_TOP = 0xFF8DFF98, GRN_MID = 0xFF33D45F, GRN_BOT = 0xFF0F7F30;
     private static final int GRN_OUT = 0xFF06310F, GRN_HL = 0xFFDDFFE0;
     private static final int CRACK_COL = 0xFF021A08;
-    private static final int EMPTY_OUT = 0xFF6A4A56, EMPTY_IN = 0x66141018;
+    private static final int EMPTY_OUT = 0x99C8C8D4, EMPTY_IN = 0x33000000;
 
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float partialTick, int screenWidth, int screenHeight) {
@@ -92,43 +90,15 @@ public class LivesHud implements IGuiOverlay {
         int n = Vidas.MAX_LIVES;
         int heartW = W * S;
         int heartH = H * S;
-        int plateW = n * heartW + (n - 1) * GAP + PAD_X * 2;
-        int plateH = heartH + PAD_Y * 2;
-        int x0 = screenWidth / 2 - plateW / 2;
-        int y0 = screenHeight - BOTTOM_OFFSET - plateH;
+        int totalW = n * heartW + (n - 1) * GAP;
+        int x0 = screenWidth / 2 - totalW / 2;
+        int y0 = screenHeight - BOTTOM_OFFSET - heartH;
 
-        drawPlate(g, x0, y0, plateW, plateH, lives, now);
-
-        float cy = y0 + plateH / 2f;
+        float cy = y0 + heartH / 2f;
         for (int i = 0; i < n; i++) {
-            float cx = x0 + PAD_X + i * (heartW + GAP) + heartW / 2f;
+            float cx = x0 + i * (heartW + GAP) + heartW / 2f;
             renderSlot(g, i, cx, cy, now, lives);
         }
-    }
-
-    // ------------------------------------------------------------------ placa
-
-    private static void drawPlate(GuiGraphics g, int x, int y, int w, int h, int lives, long now) {
-        float danger = lives == 1 ? 0.5f + 0.5f * (float) Math.sin(now / 180.0) : 0f;
-        int border = lives <= 0 ? 0xFF55555F : lerp(0xFF8E1B2E, 0xFFFF3B4E, danger);
-
-        roundRect(g, x - 2, y - 2, w + 4, h + 4, withAlpha(border, 0.16f + 0.26f * danger)); // resplandor
-        roundRect(g, x, y, w, h, border);
-        roundRect(g, x + 1, y + 1, w - 2, h - 2, 0xE60A0A12);
-        g.fill(x + 3, y + 2, x + w - 3, y + h / 2, 0x10FFFFFF);          // brillo superior
-        g.fill(x + 3, y + h - 4, x + w - 3, y + h - 2, 0x22000000);      // sombra inferior
-        // tachuelas decorativas en las esquinas
-        g.fill(x + 3, y + 3, x + 5, y + 5, withAlpha(border, 0.9f));
-        g.fill(x + w - 5, y + 3, x + w - 3, y + 5, withAlpha(border, 0.9f));
-        g.fill(x + 3, y + h - 5, x + 5, y + h - 3, withAlpha(border, 0.9f));
-        g.fill(x + w - 5, y + h - 5, x + w - 3, y + h - 3, withAlpha(border, 0.9f));
-    }
-
-    /** Rectangulo con esquinas cortadas (2 px). */
-    private static void roundRect(GuiGraphics g, int x, int y, int w, int h, int color) {
-        g.fill(x + 2, y, x + w - 2, y + h, color);
-        g.fill(x, y + 2, x + w, y + h - 2, color);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, color);
     }
 
     // ------------------------------------------------------------------ cada corazon
@@ -215,7 +185,7 @@ public class LivesHud implements IGuiOverlay {
             float dx = 0f, dy = 0f, rot = 0f;
             if (t >= GROW_MS) {
                 float p = (t - GROW_MS) / (SHAKE_END_MS - GROW_MS);
-                float amp = 0.6f + 2.2f * p;
+                float amp = 0.4f + 1.3f * p;
                 dx = (float) Math.sin(t * 0.09) * amp;
                 dy = (float) Math.cos(t * 0.13) * amp * 0.5f;
                 rot = (float) Math.sin(t * 0.11) * amp * 1.6f;
@@ -231,25 +201,25 @@ public class LivesHud implements IGuiOverlay {
             // 4) se parte en dos mitades que se separan, giran, caen y se desvanecen
             float u = clamp01((t - SHAKE_END_MS) / FALL_MS);
             float e = easeOut(u);
-            float fall = 22f * u * u;
+            float fall = 12f * u * u;
             float alpha = 1f - u * u;
             float k = 1.35f - 0.15f * u;
 
-            begin(ps, cx - 7f * e, cy + fall, k, -38f * u);
+            begin(ps, cx - 4f * e, cy + fall, k, -38f * u);
             drawHeart(g, 1, 1f, alpha, 1f);
             ps.popPose();
 
-            begin(ps, cx + 7f * e, cy + fall * 1.15f, k, 42f * u);
+            begin(ps, cx + 4f * e, cy + fall * 1.15f, k, 42f * u);
             drawHeart(g, 2, 1f, alpha, 1f);
             ps.popPose();
 
             // esquirlas verdes que salen disparadas de la grieta
             for (int n = 0; n < 8; n++) {
                 double ang = n * 0.785398 + i * 0.7;
-                float dist = (10f + (n % 3) * 5f) * e;
+                float dist = (6f + (n % 3) * 3f) * e;
                 int px = Math.round(cx + (float) Math.cos(ang) * dist);
-                int py = Math.round(cy + (float) Math.sin(ang) * dist + 10f * u * u);
-                g.fill(px, py, px + 2, py + 2, withAlpha(n % 2 == 0 ? GRN_MID : GRN_TOP, alpha));
+                int py = Math.round(cy + (float) Math.sin(ang) * dist + 6f * u * u);
+                g.fill(px, py, px + 1, py + 1, withAlpha(n % 2 == 0 ? GRN_MID : GRN_TOP, alpha));
             }
         }
     }
@@ -278,9 +248,9 @@ public class LivesHud implements IGuiOverlay {
 
                 int col;
                 if (EDGE[r][x]) {
-                    col = lerp(RED_OUT, GRN_OUT, green);
+                    col = lerp(BASE_OUT, GRN_OUT, green);
                 } else if ((r == 1 && (x == 1 || x == 2)) || (r == 2 && x == 1)) {
-                    col = lerp(RED_HL, GRN_HL, green);
+                    col = lerp(BASE_HL, GRN_HL, green);
                 } else {
                     col = fillColor(r, green);
                 }
@@ -308,7 +278,7 @@ public class LivesHud implements IGuiOverlay {
     }
 
     private static void drawFlash(GuiGraphics g, float alpha) {
-        int col = withAlpha(0xFFFFFFFF, alpha);
+        int col = withAlpha(0xFF9BFFA8, alpha);
         for (int r = 0; r < H; r++) {
             for (int x = 0; x < W; x++) {
                 if (MASK[r][x]) g.fill(x, r, x + 1, r + 1, col);
@@ -318,7 +288,7 @@ public class LivesHud implements IGuiOverlay {
 
     private static int fillColor(int row, float green) {
         float t = row / (float) (H - 1);
-        int red = t < 0.5f ? lerp(RED_TOP, RED_MID, t * 2f) : lerp(RED_MID, RED_BOT, (t - 0.5f) * 2f);
+        int red = t < 0.5f ? lerp(BASE_TOP, BASE_MID, t * 2f) : lerp(BASE_MID, BASE_BOT, (t - 0.5f) * 2f);
         if (green <= 0f) return red;
         int grn = t < 0.5f ? lerp(GRN_TOP, GRN_MID, t * 2f) : lerp(GRN_MID, GRN_BOT, (t - 0.5f) * 2f);
         return lerp(red, grn, green);
