@@ -1,0 +1,38 @@
+package com.zxkstudio.vidas.ranks;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+
+/** Rangos del servidor. MIEMBRO es el predeterminado. */
+public enum Rank {
+    ADMIN("ADMIN", "admin", 0xFF5555),     // rojo
+    MOD("MOD", "mod", 0x55FFFF),           // cian
+    ROL("ROL", "rol", 0xFF55FF),           // rosa
+    MIEMBRO("MIEMBRO", "miembro", 0xA8E063); // verde claro, estilo uva verde
+
+    public final String label;
+    public final String command;
+    public final int color;
+
+    Rank(String label, String command, int color) {
+        this.label = label;
+        this.command = command;
+        this.color = color;
+    }
+
+    public Style style() {
+        return Style.EMPTY.withColor(color);
+    }
+
+    /** "[PREFIJO] nombre" con el color del rango. */
+    public MutableComponent decorate(String playerName) {
+        return Component.literal("[" + label + "] ").withStyle(style())
+                .append(Component.literal(playerName).withStyle(style()));
+    }
+
+    /** "[PREFIJO]" solo, para mensajes. */
+    public MutableComponent tag() {
+        return Component.literal("[" + label + "]").withStyle(style());
+    }
+}

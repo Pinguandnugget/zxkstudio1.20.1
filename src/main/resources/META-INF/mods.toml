@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="vidas"
+version="1.0.0"
+displayName="Vidas"
+description='''
+Sistema de 4 vidas con corazones sobre la hotbar, animacion al perder una vida
+y baneo automatico a los 3 segundos de quedarte sin vidas.
+'''
+
+[[dependencies.vidas]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.vidas]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
