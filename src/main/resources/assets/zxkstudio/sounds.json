@@ -1,0 +1,8 @@
+{
+  "ruleta_cubo": {
+    "category": "master",
+    "sounds": [
+      { "name": "zxkstudio:ruleta_cubo", "stream": true }
+    ]
+  }
+}

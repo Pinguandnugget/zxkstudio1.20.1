@@ -25,13 +25,11 @@ public class RevilMomentScreen extends Screen {
     private static final int TOTAL = 170, ENTER = 20, EXIT = 26, PERIOD = 46;
     private static final int RED = 0xFFE02828, WHITE = 0xFFFFFFFF, GREEN = 0xFF1E8C32;
 
-    private final RuletaMenuScreen parent;
     private final RuletaColor color;
     private int age;
 
-    public RevilMomentScreen(RuletaMenuScreen parent, RuletaColor color) {
+    public RevilMomentScreen(RuletaColor color) {
         super(Component.translatable("ruleta.zxkstudio.revil"));
-        this.parent = parent;
         this.color = color;
     }
 
@@ -186,8 +184,7 @@ public class RevilMomentScreen extends Screen {
 
     @Override
     public void onClose() {
-        parent.resetAfterReveal();
-        minecraft.setScreen(parent);
+        minecraft.setScreen(null);
     }
 
     @Override
