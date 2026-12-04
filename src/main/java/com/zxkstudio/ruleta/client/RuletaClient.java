@@ -3,7 +3,11 @@ package com.zxkstudio.ruleta.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import com.zxkstudio.vidas.Vidas;
 import net.minecraftforge.api.distmarker.Dist;
+import com.mojang.brigadier.Command;
+import net.minecraft.commands.Commands;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -17,7 +21,7 @@ public final class RuletaClient {
 
     private RuletaClient() {}
 
-    @Mod.EventBusSubscriber(modid = "zxkstudio", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @Mod.EventBusSubscriber(modid = Vidas.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
         @SubscribeEvent
         public static void registerKeys(RegisterKeyMappingsEvent e) {
@@ -25,8 +29,19 @@ public final class RuletaClient {
         }
     }
 
-    @Mod.EventBusSubscriber(modid = "zxkstudio", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+    @Mod.EventBusSubscriber(modid = Vidas.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class ForgeBus {
+        /** Alternativa a la tecla: escribe /ruleta en el chat. */
+        @SubscribeEvent
+        public static void registerCommand(RegisterClientCommandsEvent e) {
+            e.getDispatcher().register(Commands.literal("ruleta").executes(ctx -> {
+                Minecraft mc = Minecraft.getInstance();
+                // el chat se cierra despues de ejecutar el comando; abrimos el menu en el siguiente tick
+                mc.tell(() -> mc.setScreen(new RuletaMenuScreen()));
+                return Command.SINGLE_SUCCESS;
+            }));
+        }
+
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
