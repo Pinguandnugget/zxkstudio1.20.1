@@ -1,151 +1,258 @@
-"""Genera el spritesheet del craneo zombie del "Momento Revil".
-Salida: tira vertical de 16 frames de 64x92 (64 x 1472). Bucle perfecto:
-la boca abre/cierra 1 vez y la lengua ondea 2 veces por ciclo.
-Uso: python3 gen_revil_skull.py <ruta_salida.png> [<preview.png>]"""
+"""Craneo zombie del "Momento Revil" (v2): pixel art 96x128 con volumen y sombreado.
+Spritesheet 4x4 (16 frames) -> 384x512. Bucle perfecto: la boca abre/cierra una vez por ciclo y la
+lengua ondea dos veces. Rueda de la frente en verde oscuro con sectores rojos (el morado paso a rojo).
+Uso: python3 gen_revil_skull.py <salida.png> [preview.png]"""
 import math, random, sys
+from PIL import ImageChops
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-W, H, S, FRAMES = 64, 92, 8, 16
-C = dict(
-    g_dark=(18, 52, 22), g_mid=(40, 116, 36), g_light=(74, 160, 52), g_rot=(28, 78, 30),
-    bone=(206, 200, 160), bone_sh=(150, 140, 104), teeth=(232, 228, 200), teeth_sh=(170, 160, 128),
-    brain=(206, 70, 82), brain_hi=(244, 128, 130), brain_dk=(120, 28, 44),
-    mouth=(30, 6, 10), tongue=(214, 84, 104), tongue_hi=(244, 138, 150), tongue_dk=(140, 40, 64),
-    eye_glow=(255, 40, 30), eye_core=(255, 210, 160), slime=(54, 150, 40), outline=(8, 22, 10))
+W, H, S, FRAMES, COLS = 96, 144, 6, 16, 4
+PW, PH = W * S, H * S
 
-def sc(p): return [(x * S, y * S) for x, y in p]
-
-def noise_field(seed, scale):
+def noise(seed, cell):
     rng = np.random.default_rng(seed)
-    g = rng.random((H // scale + 2, W // scale + 2))
-    img = Image.fromarray((g * 255).astype('uint8')).resize((W * S, H * S), Image.BICUBIC)
-    return np.asarray(img, dtype=float) / 255.0
+    g = rng.random((H // cell + 3, W // cell + 3))
+    return np.asarray(Image.fromarray((g * 255).astype('uint8')).resize((PW, PH), Image.BICUBIC), dtype=float) / 255
 
-NOISE_A, NOISE_B = noise_field(3, 4), noise_field(11, 2)
 
-def head_polygon():
-    return [(8, 31), (13, 27), (19, 28), (24, 24), (30, 26), (36, 22), (42, 23), (48, 19), (55, 20), (57, 26),
-            (59, 36), (57, 46), (52, 54), (47, 58), (17, 58), (12, 54), (7, 46), (6, 37)]
+N1, N2, N3 = noise(3, 9), noise(11, 4), noise(23, 2)
+
+def P(pts): return [(x * S, y * S) for x, y in pts]
+def L(img): return Image.new('L', (PW, PH), 0)
+def poly_mask(pts):
+    m = L(None); ImageDraw.Draw(m).polygon(P(pts), fill=255); return m
+def ell_mask(cx, cy, rx, ry):
+    m = L(None); ImageDraw.Draw(m).ellipse([(cx - rx) * S, (cy - ry) * S, (cx + rx) * S, (cy + ry) * S], fill=255); return m
+
+LIGHT = np.array([-0.45, -0.62, 0.64]); LIGHT /= np.linalg.norm(LIGHT)
+
+def shade(mask, base, blur=3.2, k=2.6, lo=0.42, hi=1.28):
+    """Luz tipo cupula: el borde se oscurece y el centro arriba-izquierda brilla."""
+    m = np.asarray(mask.filter(ImageFilter.GaussianBlur(blur * S)), dtype=float) / 255
+    gy, gx = np.gradient(m)
+    n = np.dstack([-gx * k * S, -gy * k * S, np.ones_like(m)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    lam = np.clip((n * LIGHT).sum(2), 0, 1)
+    f = lo + (hi - lo) * lam
+    rgb = np.clip(base * f[..., None], 0, 255).astype('uint8')
+    out = Image.fromarray(rgb, 'RGB').convert('RGBA')
+    out.putalpha(mask)
+    return out
+
+def color_field(stops, t):
+    """stops = [(posicion, (r,g,b))...] ; t en 0..1 (array)."""
+    out = np.zeros(t.shape + (3,))
+    for i in range(len(stops) - 1):
+        (p0, c0), (p1, c1) = stops[i], stops[i + 1]
+        sel = (t >= p0) & (t <= p1)
+        u = ((t - p0) / max(p1 - p0, 1e-6))[..., None]
+        out = np.where(sel[..., None], np.array(c0) + (np.array(c1) - np.array(c0)) * u, out)
+    return out
+
+SKIN = [(0, (14, 44, 22)), (0.35, (30, 92, 36)), (0.65, (52, 136, 46)), (1, (96, 186, 70))]
+SKIN_ROT = [(0, (10, 30, 18)), (1, (34, 84, 40))]
+BRAIN = [(0, (110, 22, 44)), (0.5, (206, 64, 84)), (1, (246, 134, 140))]
+BONE = [(0, (150, 138, 100)), (1, (226, 218, 176))]
+
+def head_mask():
+    cut = [(8, 56), (14, 52), (20, 54), (27, 48), (34, 50), (42, 45), (50, 47), (58, 41), (66, 43), (74, 36), (84, 38), (88, 44)]
+    cranium = ell_mask(48, 70, 41, 40)
+    # recortar todo lo que quede por encima de la linea irregular de corte
+    keep = poly_mask(cut + [(96, 0 + 128), (0, 128)])
+    from PIL import ImageChops
+    cranium = ImageChops.multiply(cranium, keep)
+    face = poly_mask([(14, 78), (82, 78), (80, 96), (70, 104), (26, 104), (16, 96)])
+    return ImageChops.lighter(cranium, face)
+
+def build_static():
+    from PIL import ImageChops
+    head = head_mask()
+    t = (N1 * 0.55 + N2 * 0.3 + N3 * 0.15)
+    base = color_field(SKIN, np.clip(t * 1.25 - 0.1, 0, 1))
+    rot = (N1 > 0.62) & (N2 > 0.45)
+    base = np.where(rot[..., None], color_field(SKIN_ROT, N3), base)
+    img = Image.fromarray(base.astype('uint8'), 'RGB').convert('RGBA')
+    d = ImageDraw.Draw(img)
+    # carne expuesta (musculo rojo) en la sien izquierda y la mejilla
+    for pts, col in [([(12, 64), (20, 60), (24, 70), (18, 80), (11, 74)], (150, 30, 44)),
+                     ([(70, 84), (79, 82), (80, 94), (72, 98), (68, 92)], (136, 26, 40))]:
+        d.polygon(P(pts), fill=col + (255,))
+        d.line(P(pts + [pts[0]]), fill=(70, 12, 22, 255), width=S)
+    # hueso expuesto en la frente derecha
+    bone_pts = [(61, 56), (65, 51), (71, 50), (76, 53), (79, 60), (77, 66), (71, 69), (65, 67), (62, 62)]
+    bone_t = np.clip(N2 * 0.7 + N3 * 0.3, 0, 1)
+    bone_base = color_field(BONE, bone_t)
+    d.polygon(P(bone_pts), fill=(40, 20, 14, 255))
+    bone_layer = shade(poly_mask(bone_pts), bone_base, blur=1.8, k=3.2, lo=0.62, hi=1.15)
+    d.line(P([(66, 53), (68, 58), (66, 63)]), fill=(96, 80, 52, 255), width=S // 2)
+    # grietas, venas y costuras
+    for pts in [[(40, 50), (37, 58), (40, 64), (35, 72)], [(58, 46), (61, 54), (57, 60)], [(26, 82), (30, 88), (27, 95)],
+                [(52, 70), (55, 74), (53, 78)]]:
+        d.line(P(pts), fill=(8, 26, 14, 255), width=int(1.4 * S))
+    for sx, sy in [(20, 90), (74, 70)]:
+        for dx, dy in ((-3, -3), (3, -3)):
+            d.line(P([(sx + dx, sy + dy), (sx - dx, sy - dy)]), fill=(10, 18, 10, 255), width=int(1.3 * S))
+        d.line(P([(sx - 4, sy), (sx + 4, sy)]), fill=(210, 190, 150, 255), width=S // 2)
+    # agujeros de carne podrida
+    for cx, cy, r in [(46, 64, 2), (30, 56, 1.5), (62, 76, 1.6), (22, 74, 1.2)]:
+        d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=(94, 18, 32, 255))
+    head_img = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+    shaded = shade(head, np.asarray(img.convert('RGB'), dtype=float), blur=4.2, k=3.0, lo=0.40, hi=1.22)
+    head_img.alpha_composite(shaded)
+    head_img.alpha_composite(bone_layer)
+    hd = ImageDraw.Draw(head_img)
+    hd.line(P(bone_pts + [bone_pts[0]]), fill=(52, 36, 20, 255), width=int(0.9 * S))
+    # cicatrices diagonales y sangre seca
+    for pts in [[(20, 84), (34, 96)], [(22, 80), (36, 92)], [(60, 82), (72, 90)]]:
+        hd.line(P(pts), fill=(120, 20, 34, 255), width=int(1.2 * S))
+        hd.line([(x, y - S) for x, y in P(pts)], fill=(210, 120, 120, 200), width=S // 3)
+    for x0, ln in [(18, 14), (30, 9), (52, 12), (70, 16), (80, 8)]:
+        hd.line(P([(x0, 52), (x0 + 0.5, 52 + ln)]), fill=(100, 14, 28, 230), width=int(1.1 * S))
+    return head, head_img
+
+HEAD_MASK, HEAD_IMG = build_static()
+
+def draw_wheel(img, cx, cy, r):
+    """Rueda de la frente: sectores verde oscuro + rojo (antes arcoiris con morado)."""
+    d = ImageDraw.Draw(img)
+    cols = [(8, 62, 22), (22, 120, 40), (12, 86, 30), (196, 26, 34), (30, 146, 48), (8, 52, 20), (160, 14, 28), (18, 104, 36)]
+    for k, c in enumerate(cols):
+        d.pieslice([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], -90 + k * 45, -45 + k * 45, fill=c + (255,))
+    d.ellipse([(cx - r - 1.8) * S, (cy - r - 1.8) * S, (cx + r + 1.8) * S, (cy + r + 1.8) * S], outline=(236, 176, 40, 255), width=int(1.6 * S))
+    d.ellipse([(cx - r - 2.8) * S, (cy - r - 2.8) * S, (cx + r + 2.8) * S, (cy + r + 2.8) * S], outline=(30, 16, 4, 255), width=int(0.9 * S))
+    d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], outline=(8, 24, 12, 255), width=int(0.9 * S))
+    d.ellipse([(cx - 1.6) * S, (cy - 1.6) * S, (cx + 1.6) * S, (cy + 1.6) * S], fill=(255, 226, 110, 255))
 
 def draw_frame(i):
     t = i / FRAMES
-    openness = 0.5 - 0.5 * math.cos(2 * math.pi * t)          # 0 cerrada .. 1 abierta
-    jaw_dy = 1.0 + openness * 9.0
-    img = Image.new('RGBA', (W * S, H * S), (0, 0, 0, 0))
+    opened = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+    jaw_dy = 2.0 + opened * 12.0
+    pulse = math.sin(2 * math.pi * t * 2)
+    img = Image.new('RGBA', (PW, PH), (0, 0, 0, 0))
+
+    # --- cerebro (latido leve) ---
+    bm = ell_mask(47, 36, 33 + pulse * 0.5, 27 + pulse * 0.6)
+    t_b = np.clip(N3 * 0.5 + N2 * 0.5, 0, 1)
+    brain_base = color_field(BRAIN, t_b)
+    bi = Image.fromarray(brain_base.astype('uint8'), 'RGB').convert('RGBA')
+    bd = ImageDraw.Draw(bi)
+    rnd = random.Random(5)
+    for _ in range(34):
+        cx, cy, r = rnd.uniform(18, 76), rnd.uniform(14, 54), rnd.uniform(3, 6)
+        bd.arc([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], rnd.randint(0, 360), rnd.randint(0, 360) + 140,
+               fill=(96, 14, 36, 255), width=int(1.3 * S))
+    bd.line(P([(47, 12), (45, 24), (49, 36), (46, 52)]), fill=(80, 10, 30, 255), width=int(1.8 * S))
+    img.alpha_composite(shade(bm, np.asarray(bi.convert('RGB'), dtype=float), blur=3.4, k=2.4, lo=0.50, hi=1.30))
+
+    # --- craneo ---
+    img.alpha_composite(HEAD_IMG)
     d = ImageDraw.Draw(img)
 
-    # --- cerebro expuesto (late un poco) ---
-    pulse = 0.4 * math.sin(2 * math.pi * t * 2)
-    d.ellipse([(11 * S, (4 - pulse) * S), (54 * S, 31 * S)], fill=C['brain'])
-    rnd = random.Random(7)
-    for _ in range(26):
-        cx, cy = rnd.uniform(15, 50), rnd.uniform(8, 27)
-        r = rnd.uniform(2.2, 4.2)
-        d.ellipse([((cx - r) * S, (cy - r) * S), ((cx + r) * S, (cy + r) * S)], outline=C['brain_dk'], width=S // 2)
-        d.ellipse([((cx - r * .5) * S, (cy - r * .6) * S), ((cx + r * .1) * S, (cy - r * .1) * S)], fill=C['brain_hi'])
-    d.line(sc([(32, 6), (31, 14), (33, 22), (32, 28)]), fill=C['brain_dk'], width=S)
-
-    # --- craneo con piel maltratada ---
-    hp = head_polygon()
-    mask = Image.new('L', img.size, 0)
-    ImageDraw.Draw(mask).polygon(sc(hp), fill=255)
-    skin = np.zeros((H * S, W * S, 3), dtype=float)
-    base = np.array(C['g_mid'], dtype=float)
-    shade = (NOISE_A * 0.7 + NOISE_B * 0.3)
-    skin[:] = base
-    lo = np.array(C['g_dark'], dtype=float); hi = np.array(C['g_light'], dtype=float)
-    k = shade[..., None]
-    skin = np.where(k < 0.42, lo + (base - lo) * (k / 0.42), base + (hi - base) * ((k - 0.42) / 0.58))
-    skin_img = Image.fromarray(skin.astype('uint8'), 'RGB').convert('RGBA')
-    sd = ImageDraw.Draw(skin_img)
-    # parches de piel podrida
-    for cx, cy, rx, ry in [(16, 38, 5, 4), (50, 40, 4, 5), (24, 30, 4, 3), (44, 28, 5, 3), (34, 34, 3, 2)]:
-        sd.ellipse([((cx - rx) * S, (cy - ry) * S), ((cx + rx) * S, (cy + ry) * S)], fill=C['g_rot'])
-    # hueso expuesto en la mejilla derecha y la frente
-    sd.polygon(sc([(46, 44), (53, 42), (55, 49), (49, 52), (45, 49)]), fill=C['bone'])
-    sd.polygon(sc([(49, 46), (54, 45), (54, 49), (50, 50)]), fill=C['bone_sh'])
-    sd.polygon(sc([(10, 33), (15, 31), (16, 35), (11, 37)]), fill=C['bone'])
-    # grietas y costuras
-    for pts in [[(30, 27), (28, 31), (30, 34), (27, 37)], [(40, 26), (42, 30), (40, 33)], [(20, 44), (23, 47), (21, 51)]]:
-        sd.line(sc(pts), fill=C['g_dark'], width=S // 2 + 2)
-    for sx, sy in [(14, 49), (52, 33)]:
-        sd.line(sc([(sx - 2, sy - 2), (sx + 2, sy + 2)]), fill=C['outline'], width=S // 2)
-        sd.line(sc([(sx - 2, sy + 2), (sx + 2, sy - 2)]), fill=C['outline'], width=S // 2)
-    # agujeros / carne desgarrada
-    for cx, cy, r in [(36, 31, 1.4), (20, 36, 1.1), (27, 50, 1.3)]:
-        sd.ellipse([((cx - r) * S, (cy - r) * S), ((cx + r) * S, (cy + r) * S)], fill=C['brain_dk'])
-    img.paste(skin_img, (0, 0), mask)
-    d = ImageDraw.Draw(img)
+    # borde de piel desgarrada en el corte (musculo oscuro)
+    cut = [(8, 56), (14, 52), (20, 54), (27, 48), (34, 50), (42, 45), (50, 47), (58, 41), (66, 43), (74, 36), (84, 38), (88, 44)]
+    d.line(P(cut), fill=(96, 18, 34, 255), width=int(2.2 * S))
+    d.line([(x, y - 1.5 * S) for x, y in P(cut)], fill=(26, 70, 32, 255), width=int(1.3 * S))
 
     # --- cuencas, ojos rojos furiosos, nariz ---
-    for (x0, x1, flip) in [(12, 28, 1), (36, 52, -1)]:
-        d.polygon(sc([(x0, 33 + (0 if flip == 1 else 4)), (x1, 33 + (4 if flip == 1 else 0)), (x1, 43), (x0, 43)]), fill=C['mouth'])
-        ex = (x0 + x1) / 2 + (1 if flip == 1 else -1)
-        d.ellipse([((ex - 3.2) * S, 36.5 * S), ((ex + 3.2) * S, 42 * S)], fill=C['eye_glow'])
-        d.ellipse([((ex - 1.4) * S, 38 * S), ((ex + 1.4) * S, 40.6 * S)], fill=C['eye_core'])
-    d.polygon(sc([(29, 43), (35, 43), (33, 52), (31, 52)]), fill=C['mouth'])
+    for (x0, x1, left) in [(14, 41, True), (55, 82, False)]:
+        brow_in, brow_out = (66, 56) if left else (56, 66)
+        sock = [(x0, brow_in + 3), (x1, brow_in + 9) if left else (x1, brow_in + 3)]
+        cx0 = (x0 + x1) / 2
+        sm = ell_mask(cx0, 76, 14.5, 11.5)
+        brow = poly_mask([(x0 - 6, 50), (x1 + 6, 50), (x1 + 6, 70 if not left else 62), (x0 - 6, 62 if not left else 70)])
+        sm = ImageChops.subtract(sm, brow)
+        ring = sm.filter(ImageFilter.MaxFilter(int(2.2 * S) | 1))
+        dark = Image.new('RGBA', (PW, PH), (40, 8, 14, 255)); dark.putalpha(ring)
+        img.alpha_composite(dark)
+        dark2 = Image.new('RGBA', (PW, PH), (8, 1, 4, 255)); dark2.putalpha(sm)
+        img.alpha_composite(dark2)
+        d = ImageDraw.Draw(img)
+        pts = [(x0, 62 if left else 70), (x1, 70 if left else 62)]
+        ex = (x0 + x1) / 2 + (2 if left else -2)
+        glow = 0.75 + 0.25 * pulse
+        for rad, col in ((7.2, (110, 6, 10)), (5.6, (200, 20, 20)), (4.0, (255, 60, 40)), (2.0, (255, 220, 170))):
+            rr = rad * (0.9 + 0.1 * glow)
+            d.ellipse([(ex - rr) * S, (76 - rr * .8) * S, (ex + rr) * S, (76 + rr * .8) * S], fill=col + (255,))
+        d.line(P(pts[:2]), fill=(60, 12, 18, 255), width=int(1.6 * S))
+    d.polygon(P([(41, 80), (55, 80), (53, 96), (48, 91), (43, 96)]), fill=(8, 2, 6, 255))
+    d.line(P([(41, 80), (43, 96), (48, 91), (53, 96), (55, 80)]), fill=(60, 14, 20, 255), width=S // 2)
 
-    # --- boca: interior, mandibula, lengua, dientes ---
-    jy = 55 + jaw_dy
-    d.polygon(sc([(17, 55), (47, 55), (46, jy + 6), (18, jy + 6)]), fill=C['mouth'])
-    # mandibula
-    jaw = [(15, jy), (49, jy), (47, jy + 11), (41, jy + 17), (32, jy + 19), (23, jy + 17), (17, jy + 11)]
-    jm = Image.new('L', img.size, 0); ImageDraw.Draw(jm).polygon(sc(jaw), fill=255)
-    jaw_img = Image.fromarray(np.where(NOISE_A[..., None] < .5, np.array(C['g_rot']), np.array(C['g_mid'])).astype('uint8'), 'RGB').convert('RGBA')
-    img.paste(jaw_img, (0, 0), jm)
+    # --- rueda de la frente ---
+    draw_wheel(img, 48, 61, 7.4)
+
+    # --- boca ---
+    jy = 98 + jaw_dy
+    d.polygon(P([(24, 96), (72, 96), (70, jy + 8), (26, jy + 8)]), fill=(26, 4, 8, 255))
+    jaw = [(20, jy), (76, jy), (73, jy + 15), (64, jy + 24), (48, jy + 27), (32, jy + 24), (23, jy + 15)]
+    jm = poly_mask(jaw)
+    jb = color_field(SKIN, np.clip(N1 * 0.6 + N2 * 0.4, 0, 1) * 1.1)
+    jb = np.where((N1 > 0.66)[..., None], color_field(SKIN_ROT, N3), jb)
+    img.alpha_composite(shade(jm, jb, blur=3.0, k=3.0, lo=0.42, hi=1.2))
     d = ImageDraw.Draw(img)
-    # dientes inferiores (hacia arriba)
-    for k in range(7):
-        x = 19 + k * 4.2
-        h = 5 - abs(k - 3) * 0.5
-        d.polygon(sc([(x, jy + 1), (x + 3.2, jy + 1), (x + 1.6, jy - h)]), fill=C['teeth'])
-    # lengua ondulante: sale por la derecha-abajo, ondea con fase propia
-    path = []; n = 22
-    length = 15 + 9 * openness
+    # dientes inferiores
+    for k in range(9):
+        x = 26 + k * 5.0
+        h = 7 - abs(k - 4) * 0.55
+        d.polygon(P([(x, jy + 1), (x + 4, jy + 1), (x + 2, jy - h)]), fill=(232, 226, 196, 255), outline=(120, 108, 78, 255))
+    # lengua ondulante (sale por la derecha-abajo)
+    n = 30
+    length = 18 + 10 * opened
+    path = []
     for j in range(n):
         u = j / (n - 1)
-        wave = math.sin(2 * math.pi * (2 * t - u * 1.2)) * (2.5 + 5.0 * u)
-        path.append((30 + 14 * u + wave * 0.5, jy - 2 + length * u * 0.95 + wave * 0.9))
+        wave = math.sin(2 * math.pi * (2 * t - u * 1.25)) * (3.5 + 7.5 * u)
+        path.append((44 + 22 * u + wave * 0.45, jy - 3 + length * u + wave * 0.85))
+    tg = Image.new('L', (PW, PH), 0)
+    td = ImageDraw.Draw(tg)
     for j, (x, y) in enumerate(path):
-        u = j / (n - 1); r = 4.6 - 2.0 * u
-        d.ellipse([((x - r) * S, (y - r) * S), ((x + r) * S, (y + r) * S)], fill=C['tongue'])
-    for j, (x, y) in enumerate(path):
-        u = j / (n - 1); r = 1.4 - 0.7 * u
-        d.ellipse([((x - r - 1) * S, (y - r - 1) * S), ((x + r - 1) * S, (y + r - 1) * S)], fill=C['tongue_hi'])
-    d.line(sc(path[2:-2]), fill=C['tongue_dk'], width=S // 2)
+        u = j / (n - 1); r = 6.6 - 2.8 * u
+        td.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=255)
+    tb = np.zeros((PH, PW, 3)); tb[:] = (214, 80, 104)
+    tongue = shade(tg, tb, blur=2.0, k=3.4, lo=0.55, hi=1.35)
+    img.alpha_composite(tongue)
+    d = ImageDraw.Draw(img)
+    d.line(P(path[3:-3]), fill=(138, 36, 62, 255), width=int(1.1 * S))
+    hx = [(x - 1.8, y - 1.8) for x, y in path[2:-5]]
+    d.line(P(hx), fill=(250, 170, 180, 255), width=int(1.2 * S))
     # dientes superiores
-    for k in range(8):
-        x = 18 + k * 3.8
-        h = 5 + (0 if k % 2 else 1.2)
-        d.polygon(sc([(x, 53), (x + 3.2, 53), (x + 1.6, 53 + h)]), fill=C['teeth'])
-        d.line(sc([(x + 3.2, 53), (x + 1.6, 53 + h)]), fill=C['teeth_sh'], width=S // 3)
-    # baba / slime verde oscuro goteando
-    for sx, base_y, ph in [(19, 43, 0.0), (45, 43, 0.35), (13, 52, 0.6), (50, 54, 0.15), (24, jy + 17, 0.8), (40, jy + 17, 0.45)]:
-        ln = 4 + 4 * (0.5 + 0.5 * math.sin(2 * math.pi * (t + ph)))
-        d.rectangle([((sx - 0.7) * S, base_y * S), ((sx + 0.7) * S, (base_y + ln) * S)], fill=C['slime'])
-        d.ellipse([((sx - 1.3) * S, (base_y + ln - 1) * S), ((sx + 1.3) * S, (base_y + ln + 1.6) * S)], fill=C['slime'])
+    for k in range(10):
+        x = 24 + k * 4.9
+        h = 8 + (1.6 if k % 2 == 0 else 0)
+        d.polygon(P([(x, 95), (x + 4.4, 95), (x + 2.2, 95 + h)]), fill=(238, 232, 204, 255), outline=(120, 108, 78, 255))
+    # baba verde oscuro goteando (animada)
+    for sx, by, ph in [(24, 80, 0.0), (72, 82, 0.35), (16, 92, 0.6), (80, 96, 0.15), (34, jy + 24, 0.8), (62, jy + 24, 0.45)]:
+        ln = 6 + 7 * (0.5 + 0.5 * math.sin(2 * math.pi * (t + ph)))
+        d.rounded_rectangle([(sx - 1) * S, by * S, (sx + 1) * S, (by + ln) * S], radius=S, fill=(40, 130, 36, 255))
+        d.ellipse([(sx - 2) * S, (by + ln - 1.4) * S, (sx + 2) * S, (by + ln + 2.6) * S], fill=(60, 170, 50, 255))
 
-    # --- reduccion a pixel art: alpha duro, paleta limitada y contorno ---
-    small = img.filter(ImageFilter.GaussianBlur(S / 3)).resize((W, H), Image.BOX)
-    a = np.asarray(small)[..., 3] > 110
-    rgb = small.convert('RGB').quantize(28, method=Image.Quantize.MEDIANCUT).convert('RGB')
-    arr = np.asarray(rgb).copy()
-    out = np.zeros((H, W, 4), dtype='uint8')
+    # --- a pixel art: alpha duro + contorno ---
+    small = img.filter(ImageFilter.GaussianBlur(S / 2.6)).resize((W, H), Image.BOX)
+    arr = np.asarray(small)
+    a = arr[..., 3] > 120
+    rgb = arr[..., :3].copy()
     pad = np.pad(a, 1)
     edge = (~a) & (pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:])
-    out[a, :3] = arr[a]; out[a, 3] = 255
-    out[edge, :3] = C['outline']; out[edge, 3] = 255
-    return Image.fromarray(out, 'RGBA')
+    return rgb, a, edge
+
+def build_sheet():
+    frames = [draw_frame(i) for i in range(FRAMES)]
+    # paleta compartida para que no parpadee entre frames
+    mont = np.concatenate([f[0] for f in frames], axis=0)
+    pal_img = Image.fromarray(mont, 'RGB').quantize(56, method=Image.Quantize.MEDIANCUT)
+    sheet = Image.new('RGBA', (W * COLS, H * (FRAMES // COLS)), (0, 0, 0, 0))
+    for i, (rgb, a, edge) in enumerate(frames):
+        q = np.asarray(Image.fromarray(rgb, 'RGB').quantize(palette=pal_img, dither=Image.Dither.NONE).convert('RGB'))
+        out = np.zeros((H, W, 4), dtype='uint8')
+        out[a, :3] = q[a]; out[a, 3] = 255
+        out[edge, :3] = (6, 20, 10); out[edge, 3] = 255
+        sheet.paste(Image.fromarray(out, 'RGBA'), ((i % COLS) * W, (i // COLS) * H))
+    return sheet
 
 if __name__ == '__main__':
-    sheet = Image.new('RGBA', (W, H * FRAMES), (0, 0, 0, 0))
-    for i in range(FRAMES):
-        sheet.paste(draw_frame(i), (0, i * H))
+    sheet = build_sheet()
     sheet.save(sys.argv[1])
     if len(sys.argv) > 2:
-        prev = Image.new('RGBA', (W * 4 * 4, H * 4 * 4), (14, 14, 22, 255))
-        for i in range(FRAMES):
-            f = sheet.crop((0, i * H, W, (i + 1) * H)).resize((W * 4, H * 4), Image.NEAREST)
-            prev.alpha_composite(f, ((i % 4) * W * 4, (i // 4) * H * 4))
+        prev = Image.new('RGBA', (sheet.width * 3, sheet.height * 3), (12, 11, 18, 255))
+        prev.alpha_composite(sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST))
         prev.save(sys.argv[2])
