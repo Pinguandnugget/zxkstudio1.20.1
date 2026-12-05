@@ -26,11 +26,17 @@ public class RevilMomentScreen extends Screen {
     private static final int RED = 0xFFE02828, WHITE = 0xFFFFFFFF, GREEN = 0xFF1E8C32;
 
     private final RuletaColor color;
+    private final int flashRgb;     // color del destello de entrada (el de la pantalla anterior)
     private int age;
 
     public RevilMomentScreen(RuletaColor color) {
+        this(color, 0xFFFFFF);
+    }
+
+    public RevilMomentScreen(RuletaColor color, int flashRgb) {
         super(Component.translatable("ruleta.zxkstudio.revil"));
         this.color = color;
+        this.flashRgb = flashRgb & 0xFFFFFF;
     }
 
     @Override
@@ -129,7 +135,7 @@ public class RevilMomentScreen extends Screen {
         g.drawCenteredString(font, color.displayName(), (int) cx, (int) (ty + 10 * ts), color.argb());
 
         // destello blanco inicial (el video de la ruleta cerraba en blanco)
-        if (t < 7) g.fill(0, 0, width, height, ((int) ((1f - t / 7f) * 255) << 24) | 0xFFFFFF);
+        if (t < 7) g.fill(0, 0, width, height, ((int) ((1f - t / 7f) * 255) << 24) | flashRgb);
         if (exit > EXIT - 6) g.fill(0, 0, width, height, ((int) ((exit - (EXIT - 6)) / 6f * 255) << 24));
     }
 
