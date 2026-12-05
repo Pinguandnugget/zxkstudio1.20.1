@@ -41,10 +41,10 @@ public final class CubeRenderer {
     }
 
     // normal, derecha y "arriba" de cada cara (en coordenadas de GUI, y hacia abajo)
-    private static final float[][] N = {{0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
-    private static final float[][] R = {{1, 0, 0}, {-1, 0, 0}, {0, 0, -1}, {0, 0, 1}, {1, 0, 0}, {1, 0, 0}};
-    private static final float[][] U = {{0, -1, 0}, {0, -1, 0}, {0, -1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
-    private static final float[] SHADE = {0.95f, 0.66f, 0.82f, 0.72f, 0.55f, 1.00f};
+    static final float[][] N = {{0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
+    static final float[][] R = {{1, 0, 0}, {-1, 0, 0}, {0, 0, -1}, {0, 0, 1}, {1, 0, 0}, {1, 0, 0}};
+    static final float[][] U = {{0, -1, 0}, {0, -1, 0}, {0, -1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+    static final float[] SHADE = {0.95f, 0.66f, 0.82f, 0.72f, 0.55f, 1.00f};
 
     private CubeRenderer() {}
 
@@ -122,7 +122,7 @@ public final class CubeRenderer {
         RenderSystem.disableBlend();
     }
 
-    private static float Mth01(float v) { return v < 0 ? 0 : Math.min(1f, v); }
+    static float Mth01(float v) { return v < 0 ? 0 : Math.min(1f, v); }
 
     /** Punto del perimetro del cuadrado (en espacio de textura, y hacia abajo) para el angulo k*45 grados. */
     private static float[] perim(int k) {
@@ -132,7 +132,7 @@ public final class CubeRenderer {
         return new float[]{c * sc, s * sc};
     }
 
-    private static void vtx(BufferBuilder b, Matrix4f m, int f, float a, float up, float u, float v,
+    static void vtx(BufferBuilder b, Matrix4f m, int f, float a, float up, float u, float v,
                             int shade, int alpha, float off) {
         float x = N[f][0] * off + a * R[f][0] + up * U[f][0];
         float y = N[f][1] * off + a * R[f][1] + up * U[f][1];
