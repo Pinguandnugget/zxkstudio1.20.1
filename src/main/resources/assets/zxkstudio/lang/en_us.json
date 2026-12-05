@@ -11,5 +11,6 @@
   "ruleta.zxkstudio.color.cian": "Cyan",
   "ruleta.zxkstudio.color.azul": "Blue",
   "ruleta.zxkstudio.color.morado": "Purple",
-  "ruleta.zxkstudio.color.rosa": "Pink"
+  "ruleta.zxkstudio.color.rosa": "Pink",
+  "ruleta.zxkstudio.busy": "A roll is already in progress"
 }

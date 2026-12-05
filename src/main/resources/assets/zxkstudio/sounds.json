@@ -2,7 +2,19 @@
   "ruleta_cubo": {
     "category": "master",
     "sounds": [
-      { "name": "zxkstudio:ruleta_cubo", "stream": true }
+      {
+        "name": "zxkstudio:ruleta_cubo",
+        "stream": true
+      }
+    ]
+  },
+  "ruleta_revil": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "zxkstudio:ruleta_revil",
+        "stream": true
+      }
     ]
   }
 }

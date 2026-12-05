@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Menu para elegir el cubo. Aqui los cubos solo aparecen (destello blanco) y giran tranquilos;
- * la tirada completa se hace en {@link CubeRollScreen}, en el centro de la pantalla, y el menu se retira.
+ * la tirada completa es un overlay ({@link RollOverlay}) en el centro de la pantalla: el menu se cierra y el jugador sigue jugando.
  */
 public class RuletaMenuScreen extends Screen {
     private static final int CARD_W = 100, CARD_H = 128, GAP = 10, COLS = 4, APPEAR = 14;
@@ -56,7 +56,10 @@ public class RuletaMenuScreen extends Screen {
     /** El menu se retira y la animacion del cubo se ejecuta en el centro de la pantalla. */
     private void roll(Card card) {
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-        minecraft.setScreen(new CubeRollScreen(card.color));
+        minecraft.setScreen(null);                           // el menu se cierra y el jugador sigue jugando
+        if (!RollOverlay.start(card.color) && minecraft.player != null) {
+            minecraft.player.displayClientMessage(Component.translatable("ruleta.zxkstudio.busy"), true);
+        }
     }
 
     @Override

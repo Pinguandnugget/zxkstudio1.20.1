@@ -2,10 +2,11 @@ package com.zxkstudio.ruleta.client;
 
 import com.zxkstudio.ruleta.RuletaColor;
 import com.zxkstudio.ruleta.RuletaResultEvent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -13,18 +14,22 @@ import net.minecraftforge.common.MinecraftForge;
 import java.util.Random;
 
 /**
- * Tirada de un cubo a pantalla completa, en el centro. Dura lo mismo que el audio del video "cubo ruleta zombie"
- * (16,35 s) y sigue su linea de tiempo:
+ * Tirada del cubo como OVERLAY (no es una pantalla): se dibuja encima del juego, sin cursor ni bloqueo de controles,
+ * asi el jugador se sigue moviendo y haciendo lo que estaba haciendo. Ningun jugador puede cerrarla (ESC, F1, abrir
+ * inventarios... no la detienen): solo termina sola o la fuerza un admin con /ruletaadmin parar.
+ *
+ * Linea de tiempo = video "cubo ruleta zombie" (16,35 s) y, si el cubo es el ROJO, "Momento Revil" (14,6 s):
  *   0.0-0.5s destello blanco y aparece el cubo    0.5-8.9s gira en los 3 ejes (6 caras de colores) y frena
  *   8.9-11s quieto, la cara elegida al frente     11.0-12.3s aro y chispas del color elegido, luego rayos de luz
  *   (solo ROJO) 11.9-14.6s se agrieta con venas verdes y se cubre de pixeles hasta ser un cubo zombie
  *   (solo ROJO) 14.0-15.2s aro verde               15.2-15.8s se encoge    15.8-16.35s flash (lima si es el rojo)
- * Un pin dorado sobre el cubo muestra con su gema el color de la cara que mira al frente.
- * Al terminar: si el cubo es el ROJO se abre el Momento Revil; con cualquier otro color se cierra.
+ *   (solo ROJO) cabeza de zombie verde con glitch, se apaga, se lanza a la camara (RevilRenderer)
  */
-public class CubeRollScreen extends Screen {
+public final class RollOverlay {
     private static final SoundEvent ROLL_SOUND =
             SoundEvent.createVariableRangeEvent(new ResourceLocation("zxkstudio", "ruleta_cubo"));
+    private static final SoundEvent REVIL_SOUND =
+            SoundEvent.createVariableRangeEvent(new ResourceLocation("zxkstudio", "ruleta_revil"));
 
     // linea de tiempo en ticks (20 por segundo)
     private static final int T_APPEAR = 10, T_SPIN_END = 178, T_BURST = 220, T_BURST_END = 246, T_RAYS = 238,
@@ -35,45 +40,85 @@ public class CubeRollScreen extends Screen {
     private static final RuletaColor[] OTHERS = {RuletaColor.AMARILLO, RuletaColor.AZUL, RuletaColor.ROSA,
             RuletaColor.MORADO, RuletaColor.VERDE, RuletaColor.CIAN, RuletaColor.NARANJA, RuletaColor.ROJO};
 
-    private final RuletaColor color;
-    private final RuletaColor[] faces = new RuletaColor[6];
-    private int age;
-    private SimpleSoundInstance sound;
-    private boolean finished;
+    private static final RuletaColor[] faces = new RuletaColor[6];
+    private static RuletaColor color;
+    private static boolean active;
+    private static int age;
+    private static SimpleSoundInstance cubeSound, revilSound;
 
-    public CubeRollScreen(RuletaColor color) {
-        super(Component.translatable("ruleta.zxkstudio.title"));
-        this.color = color;
+    private RollOverlay() {}
+
+    public static boolean isActive() { return active; }
+
+    /** Empieza una tirada. Si ya hay una en curso no hace nada (no se puede reiniciar ni apilar). */
+    public static boolean start(RuletaColor c) {
+        if (active) return false;
+        color = c;
         // indices de CubeRenderer: 0 frente, 1 atras, 2 derecha, 3 izquierda, 4 abajo, 5 arriba
-        faces[0] = color;
+        faces[0] = c;
         int[] order = {5, 2, 3, 1, 4};
         int k = 0;
-        for (RuletaColor c : OTHERS) {
-            if (c == color || k >= order.length) continue;
-            faces[order[k++]] = c;
+        for (RuletaColor o : OTHERS) {
+            if (o == c || k >= order.length) continue;
+            faces[order[k++]] = o;
+        }
+        age = 0;
+        active = true;
+        cubeSound = SimpleSoundInstance.forUI(ROLL_SOUND, 1.0f, 1.0f);
+        Minecraft.getInstance().getSoundManager().play(cubeSound);
+        return true;
+    }
+
+    /** Corta la tirada al instante. Solo lo usan el admin (paquete del servidor) y la desconexion. */
+    public static void forceStop() {
+        if (!active) return;
+        active = false;
+        SoundManager sm = Minecraft.getInstance().getSoundManager();
+        if (cubeSound != null) sm.stop(cubeSound);
+        if (revilSound != null) sm.stop(revilSound);
+        cubeSound = revilSound = null;
+    }
+
+    /** Paquete del servidor: accion 0 = tirar el color, 1 = parar. */
+    public static void onPacket(int action, int colorIndex) {
+        if (action == 1) {
+            forceStop();
+        } else if (colorIndex >= 0 && colorIndex < RuletaColor.values().length) {
+            start(RuletaColor.values()[colorIndex]);
         }
     }
 
-    @Override
-    protected void init() {
-        if (sound == null) {
-            sound = SimpleSoundInstance.forUI(ROLL_SOUND, 1.0f, 1.0f);
-            minecraft.getSoundManager().play(sound);
-        }
+    private static int totalTicks() {
+        return T_END + (color == RuletaColor.ROJO ? RevilRenderer.TICKS : 0);
     }
 
-    @Override
-    public void tick() {
+    public static void tick() {
+        if (!active) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {                                  // desconexion: se limpia sin dejar sonidos
+            forceStop();
+            return;
+        }
+        mc.options.hideGui = false;                               // F1 no esconde la ruleta
         age++;
-        if (age >= T_END && !finished) {
-            finished = true;
+        if (age == T_END) {
             MinecraftForge.EVENT_BUS.post(new RuletaResultEvent(color));
-            if (color == RuletaColor.ROJO) {
-                minecraft.setScreen(new RevilMomentScreen(color, 0x5CC030));   // solo el cubo rojo lanza el Momento Revil
-            } else {
-                minecraft.setScreen(null);
+            if (color == RuletaColor.ROJO) {                      // solo el cubo rojo lanza el Momento Revil
+                revilSound = SimpleSoundInstance.forUI(REVIL_SOUND, 1.0f, 1.0f);
+                mc.getSoundManager().play(revilSound);
             }
         }
+        if (age >= totalTicks()) {
+            active = false;
+            cubeSound = revilSound = null;
+        }
+    }
+
+    public static void render(GuiGraphics g, int width, int height, float pt) {
+        if (!active) return;
+        float t = age + pt;
+        if (age < T_END) renderCube(g, width, height, t);
+        else RevilRenderer.render(g, width, height, t - T_END);
     }
 
     private static float easeOutBack(float x) {
@@ -99,14 +144,14 @@ public class CubeRollScreen extends Screen {
                 3 * 360f * rem};
     }
 
-    @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
-        float t = age + pt;
+    private static void renderCube(GuiGraphics g, int width, int height, float t) {
+        Font font = Minecraft.getInstance().font;
         boolean zombieRoll = color == RuletaColor.ROJO;
 
-        renderBackground(g);
-        int bg = 0x99 + (zombieRoll ? (int) (0x66 * smooth(t, 240f, 290f)) : 0);
-        g.fill(0, 0, width, height, (bg << 24) | 0x070610);
+        // velo oscuro suave: se ve el juego debajo y el jugador sigue en control
+        float dim = smooth(t, 0f, 14f);
+        if (!zombieRoll) dim *= 1f - smooth(t, T_SHRINK_END, T_END);
+        g.fill(0, 0, width, height, ((int) (0x66 * dim) << 24) | 0x070610);
 
         float cx = width / 2f;
         float base = Math.min(Math.min(width, height) * 0.22f, 84f);
@@ -246,24 +291,7 @@ public class CubeRollScreen extends Screen {
         // ---- flash final (lima si es el rojo, para entrar al Momento Revil)
         if (fl > 0f) {
             int rgb = zombieRoll ? 0x5CC030 : 0xFFFFFF;
-            g.fill(0, 0, width, height, ((int) (fl * fl * 255) << 24) | rgb);
+            g.fill(0, 0, width, height, ((int) (fl * fl * 0.8f * 255) << 24) | rgb);
         }
-    }
-
-    @Override
-    public void onClose() {
-        if (sound != null) minecraft.getSoundManager().stop(sound);
-        minecraft.setScreen(null);
-    }
-
-    @Override
-    public void removed() {
-        // si se cambia a otra pantalla (Revil / cerrar) el audio de la tirada no debe quedar sonando mas alla de su duracion
-        if (sound != null && age < T_END) minecraft.getSoundManager().stop(sound);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
     }
 }

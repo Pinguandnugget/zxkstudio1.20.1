@@ -8,7 +8,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import com.mojang.brigadier.Command;
 import net.minecraft.commands.Commands;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -27,6 +30,14 @@ public final class RuletaClient {
         public static void registerKeys(RegisterKeyMappingsEvent e) {
             e.register(OPEN_KEY);
         }
+
+        /** La ruleta se dibuja por encima de todo el HUD (jugando) y, mas abajo, por encima de cualquier pantalla abierta. */
+        @SubscribeEvent
+        public static void registerOverlay(RegisterGuiOverlaysEvent e) {
+            e.registerAboveAll("ruleta_roll", (gui, g, pt, w, h) -> {
+                if (Minecraft.getInstance().screen == null) RollOverlay.render(g, w, h, pt);
+            });
+        }
     }
 
     @Mod.EventBusSubscriber(modid = Vidas.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -43,9 +54,20 @@ public final class RuletaClient {
         }
 
         @SubscribeEvent
+        public static void onScreenRender(ScreenEvent.Render.Post e) {
+            RollOverlay.render(e.getGuiGraphics(), e.getScreen().width, e.getScreen().height, e.getPartialTick());
+        }
+
+        @SubscribeEvent
+        public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
+            RollOverlay.forceStop();
+        }
+
+        @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent e) {
             if (e.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
+            RollOverlay.tick();
             while (OPEN_KEY.consumeClick()) {
                 if (mc.player != null && mc.screen == null) mc.setScreen(new RuletaMenuScreen());
             }

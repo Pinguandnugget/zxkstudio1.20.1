@@ -41,10 +41,10 @@ def rr(inset, radius, size=M):
 
 def face(color):
     frame = gold_gradient(M)
-    frame.putalpha(rr(1 * SS, 18 * SS))
+    frame.putalpha(rr(1 * SS, 15 * SS))
     # linea oscura entre marco y panel
     edge = Image.new('RGBA', (M, M), (0, 0, 0, 0))
-    ImageDraw.Draw(edge).rounded_rectangle([7 * SS, 7 * SS, M - 7 * SS - 1, M - 7 * SS - 1], radius=13 * SS,
+    ImageDraw.Draw(edge).rounded_rectangle([4 * SS, 4 * SS, M - 4 * SS - 1, M - 4 * SS - 1], radius=11 * SS,
                                            outline=(150, 86, 8, 255), width=2 * SS)
     yy, xx = np.mgrid[0:M, 0:M] / M
     dx, dy = xx - 0.5, yy - 0.5
@@ -55,9 +55,9 @@ def face(color):
     gloss = np.clip(1 - np.hypot(xx - 0.30, yy - 0.26) / 0.45, 0, 1) ** 2 * 0.32     # brillo arriba-izquierda
     px = px + 255 * gloss[..., None]
     panel = Image.fromarray(np.clip(px, 0, 255).astype('uint8'), 'RGB').convert('RGBA')
-    panel.putalpha(rr(8 * SS, 12 * SS))
+    panel.putalpha(rr(5 * SS, 10 * SS))
     rim = Image.new('RGBA', (M, M), (0, 0, 0, 0))                                      # borde interior claro
-    ImageDraw.Draw(rim).rounded_rectangle([10 * SS, 10 * SS, M - 10 * SS - 1, M - 10 * SS - 1], radius=10 * SS,
+    ImageDraw.Draw(rim).rounded_rectangle([7 * SS, 7 * SS, M - 7 * SS - 1, M - 7 * SS - 1], radius=8 * SS,
                                           outline=tuple(int(v) for v in mix(color, (255, 255, 255), 0.7)) + (150,),
                                           width=2 * SS)
     out = Image.alpha_composite(Image.alpha_composite(Image.alpha_composite(Image.new('RGBA', (M, M), (0, 0, 0, 0)), frame), edge), panel)
@@ -91,9 +91,6 @@ def zombie_stage(v, stage):
     rnd = random.Random(2000 + ord(v) * 7 + stage)
     cov = {1: 0.38, 2: 0.76, 3: 1.01}[stage]
     for (i, j), th in u.items():
-        inner = 1 <= i <= cells - 2 and 1 <= j <= cells - 2
-        if stage < 3 and not inner:
-            continue
         if th > cov:
             continue
         if stage == 3:
@@ -101,7 +98,7 @@ def zombie_stage(v, stage):
         else:
             col = rnd.choice(LIME) if th > cov - 0.22 else (rnd.choice(SPECK) if rnd.random() < 0.04 else rnd.choice(DARK))
         d.rectangle([i * cs, j * cs, i * cs + cs - 1, j * cs + cs - 1], fill=col + (255,))
-    if stage == 3:                                                  # marco dorado fino
+    if True:                                                        # marco dorado fino
         d.rectangle([0, 0, N - 1, N - 1], outline=(236, 172, 38, 255), width=2)
         d.rectangle([2, 2, N - 3, N - 3], outline=(150, 98, 10, 255), width=1)
     return img
@@ -126,13 +123,13 @@ def veins(v):
     paths = []
     if v == 'f':
         cx, cy = 64, 66
-        n = 14
+        n = 11
         for k in range(n):
             ang = k / n * math.tau + (rnd.random() - 0.5) * 0.3
-            pts = walk(rnd, cx + math.cos(ang) * 15, cy + math.sin(ang) * 15, ang, 30 + rnd.random() * 34)
+            pts = walk(rnd, cx + math.cos(ang) * 15, cy + math.sin(ang) * 15, ang, 38 + rnd.random() * 34)
             paths.append(pts)
             for q in range(2, len(pts) - 1):
-                if rnd.random() < 0.28:
+                if rnd.random() < 0.16:
                     s = rnd.choice([-1, 1])
                     paths.append(walk(rnd, *pts[q], ang + s * (0.6 + rnd.random() * 0.6), 8 + rnd.random() * 18, jitter=0.5))
     else:
@@ -152,7 +149,7 @@ def veins(v):
                     paths.append(walk(rnd, *pts[q], direction + rnd.choice([-1, 1]) * (0.8 + rnd.random() * 0.5), 7 + rnd.random() * 12, jitter=0.5))
     im = Image.new('RGBA', (M, M), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for width, col in ((7.0, (6, 52, 14, 255)), (3.4, (96, 255, 62, 255)), (1.3, (205, 255, 175, 255))):
+    for width, col in ((9.0, (5, 44, 12, 255)), (4.2, (96, 255, 62, 255)), (1.6, (205, 255, 175, 255))):
         for pts in paths:
             if len(pts) > 1:
                 d.line([(x * SS, y * SS) for x, y in pts], fill=col, width=max(1, int(width * SS)), joint='curve')
@@ -215,8 +212,10 @@ def rays():
     rnd = random.Random(77)
     prof = np.zeros(2048)
     ang = np.linspace(0, math.tau, 2048, endpoint=False)
-    for _ in range(26):
-        c, w, amp = rnd.random() * math.tau, 0.02 + rnd.random() * 0.05, 0.35 + rnd.random() * 0.65
+    K = 22
+    for k in range(K):                                                 # rayos casi regulares, finos
+        c = k / K * math.tau + (rnd.random() - 0.5) * 0.06
+        w, amp = 0.028 + rnd.random() * 0.02, 0.55 + rnd.random() * 0.45
         dd = np.angle(np.exp(1j * (ang - c)))
         prof += amp * np.exp(-(dd / w) ** 2)
     prof = np.clip(prof, 0, 1)

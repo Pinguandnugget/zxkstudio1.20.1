@@ -25,6 +25,8 @@ public final class Network {
         registered = true;
         CHANNEL.registerMessage(0, SyncLivesPacket.class,
                 SyncLivesPacket::encode, SyncLivesPacket::decode, SyncLivesPacket::handle);
+        CHANNEL.registerMessage(1, RollPacket.class,
+                RollPacket::encode, RollPacket::decode, RollPacket::handle);
     }
 
     public static void sendTo(ServerPlayer player, Object message) {
