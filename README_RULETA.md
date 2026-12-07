@@ -13,3 +13,13 @@
 - **Momento Revil** (solo cubo rojo, `RevilRenderer`, audio `sounds/ruleta_revil.ogg`, 14,6 s): la cabeza de zombie verde (voxel, cerebro al aire, ojos rojos) sale del video "ruleta invoca zombi" (spritesheet de 24 frames, `tools/gen_revil_head.py`) con entrada a glitch de franjas, aberracion cromatica, rayos pixelados verdes/rosas/blancos, se apaga dejando solo los ojos y se lanza dos veces a la camara.
 - `RuletaResultEvent` se publica al terminar la tirada: ahi se conecta el premio.
 - Texturas del cubo de la tirada (`textures/gui/roll`) generadas con `tools/gen_roll_textures.py`; las del menu con `tools/gen_cube_textures.py` (Pillow + numpy); previews en `tools/preview_*.png`.
+
+## Misiones (panel de admin → MISIONES)
+
+- **Día actual**: contador manual del admin (`/misiondia <n>` también). Cada día tiene 1 misión; puedes editar cualquier día (pasado o futuro).
+- **Tipos**: matar mobs, craftear, consumir, encantar, acción (romper/colocar bloques, pescar, criar), ir a un lugar (x,y,z + radio), hablar con un NPC (por nombre o tipo de mob).
+- **Vigencia**: "solo ese día" (después ya no se completa ni se canjea) o "sigue vigente los días siguientes".
+- **Recompensa**: lista de items con cantidad.
+- Al completar la misión el jugador recibe el **Informe de misión** (ligado a su dueño); se canjea con clic derecho en el **Buzón de misiones** (ambos en la pestaña creativa "Misiones").
+- `/mision` muestra al jugador sus misiones activas y su progreso.
+- Texturas/modelos de `informe_mision` y `buzon_misiones` son provisionales (`assets/vidas`); se reemplazan con los `.bbmodel`.
