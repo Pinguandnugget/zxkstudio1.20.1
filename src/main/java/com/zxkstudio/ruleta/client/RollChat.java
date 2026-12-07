@@ -20,17 +20,24 @@ public final class RollChat {
         return (title == null || title.isBlank()) && (text == null || text.isBlank());
     }
 
-    /** Color "neon": el del cubo llevado al maximo brillo y un toque hacia el blanco, como un tubo encendido. */
-    public static int neon(RuletaColor c) {
+    /**
+     * Color del titulo: el tono mas profundo y saturado del cubo (mas oscuro que el del texto) para que se note
+     * que es el titulo; si el cubo ya es oscuro (azul, morado) se sube lo justo para que siga leyendose en el chat.
+     */
+    public static int titleColor(RuletaColor c) {
         int m = Math.max(c.r(), Math.max(c.g(), c.b()));
-        float k = 255f / Math.max(1, m);
-        int[] v = {Math.round(c.r() * k), Math.round(c.g() * k), Math.round(c.b() * k)};
-        for (int i = 0; i < 3; i++) v[i] = Math.min(255, Math.round(v[i] + (255 - v[i]) * 0.18f));
-        return (v[0] << 16) | (v[1] << 8) | v[2];
+        float k = 255f / Math.max(1, m) * 0.70f;
+        float[] v = {c.r() * k, c.g() * k, c.b() * k};
+        float luma = 0.299f * v[0] + 0.587f * v[1] + 0.114f * v[2];
+        if (luma < 80f) {                                   // piso de legibilidad sobre el fondo del chat
+            float t = (80f - luma) / (255f - luma);
+            for (int i = 0; i < 3; i++) v[i] += (255f - v[i]) * t;
+        }
+        return (Math.min(255, Math.round(v[0])) << 16) | (Math.min(255, Math.round(v[1])) << 8) | Math.min(255, Math.round(v[2]));
     }
 
     /**
-     * Titulo SIEMPRE en MAYUSCULAS, en negrita y en neon del color del cubo; el texto en letra normal con el color
+     * Titulo SIEMPRE en MAYUSCULAS, en negrita y en el tono profundo del cubo (titleColor); el texto en letra normal con el color
      * del cubo (\n o salto real = nueva linea). Los separadores van en una version oscura del mismo color.
      */
     public static List<Component> lines(RuletaColor color, String title, String text) {
@@ -41,7 +48,7 @@ public final class RollChat {
         out.add(Component.literal(SEP).withStyle(sepStyle));
         if (title != null && !title.isBlank()) {
             out.add(Component.literal("\u2726 " + title.strip().toUpperCase(Locale.ROOT) + " \u2726")
-                    .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(neon(color))).withBold(true)));
+                    .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(titleColor(color))).withBold(true)));
         }
         if (text != null && !text.isBlank()) {
             Style body = Style.EMPTY.withColor(TextColor.fromRgb(color.rgb)).withBold(false);

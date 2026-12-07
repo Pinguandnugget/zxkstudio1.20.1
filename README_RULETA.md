@@ -3,7 +3,7 @@
 - Tecla **J** (o `/ruleta`) abre el **panel de administracion** (solo OP; el servidor vuelve a comprobarlo en cada accion). Estilo Minecraft en grises y blancos:
   - **Cubos**: muestra los 8 cubos girando. Al elegir uno se abre su pantalla de edicion: **Titulo** y **Texto** (`\n` = salto de linea), vista previa del chat y los botones *Guardar*, *Probar (yo)* y *Lanzar a todos* (pide un segundo clic para confirmar).
   - **Detener ruleta**: fuerza el stop de la tirada a todos los jugadores.
-- En el chat el titulo sale SIEMPRE en MAYUSCULAS, en negrita y en neon (el color del cubo al maximo brillo); el texto en letra normal con el color del cubo.
+- En el chat el titulo sale SIEMPRE en MAYUSCULAS, en negrita y en un tono mas oscuro y profundo del color del cubo (para diferenciarlo del texto); el texto en letra normal con el color del cubo.
 - El titulo y el texto se guardan en el mundo (`RuletaConfig`) y, **cuando termina la animacion**, se mandan al chat de cada jugador que vio la tirada, en el mismo tick que suena `sounds/ruleta_timbre.ogg` (el timbre arranca con su golpe en el primer instante, asi que mensaje y timbre salen juntos). Si un admin fuerza el stop no hay mensaje ni timbre.
 - La tirada corre como **overlay** (`RollOverlay`): se dibuja encima del juego, sin pantalla ni cursor, asi que el jugador se sigue moviendo y haciendo lo que estaba haciendo.
 - **No se puede detener**: ESC, F1, inventarios o abrir otra tecla no la cierran (el overlay se dibuja tambien sobre cualquier pantalla). Solo termina sola o la fuerza un admin (OP):
