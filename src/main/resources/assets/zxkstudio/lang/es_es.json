@@ -11,5 +11,6 @@
   "ruleta.zxkstudio.color.cian": "Cian",
   "ruleta.zxkstudio.color.azul": "Azul",
   "ruleta.zxkstudio.color.morado": "Morado",
-  "ruleta.zxkstudio.color.rosa": "Rosa"
+  "ruleta.zxkstudio.color.rosa": "Rosa",
+  "vidas.chat.format": "%s: %s"
 }
