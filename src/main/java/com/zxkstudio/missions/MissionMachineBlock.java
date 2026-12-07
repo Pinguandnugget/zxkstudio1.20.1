@@ -10,6 +10,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -18,13 +23,28 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Buzon de misiones: clic derecho con el Informe de mision para canjear la recompensa. */
-public class MissionBoxBlock extends Block {
+/** Maquina de informes: clic derecho con el Informe de mision para canjear la recompensa. */
+public class MissionMachineBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
-    public MissionBoxBlock() {
+    public MissionMachineBlock() {
         super(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(net.minecraft.world.level.block.SoundType.WOOD));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new MissionMachineBlockEntity(pos, state);
+    }
+
+    @Override
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource rnd) {
+        if (level.getBlockEntity(pos) instanceof MissionMachineBlockEntity be) MissionManager.deliver(level, pos, be);
     }
 
     @Override
@@ -42,7 +62,7 @@ public class MissionBoxBlock extends Block {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (player instanceof ServerPlayer sp) {
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.CONSUME;
-            if (sp.getMainHandItem().is(ModItems.REPORT.get())) MissionManager.redeem(sp);
+            if (sp.getMainHandItem().is(ModItems.REPORT.get()) && level.getBlockEntity(pos) instanceof MissionMachineBlockEntity be) MissionManager.redeem(sp, be, pos);
             else sp.displayClientMessage(Component.literal("§eSostén un Informe de misión y haz clic derecho para canjear tu recompensa."), true);
         }
         return InteractionResult.CONSUME;

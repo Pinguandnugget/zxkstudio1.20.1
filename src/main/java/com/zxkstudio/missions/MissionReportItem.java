@@ -45,6 +45,6 @@ public class MissionReportItem extends Item {
             tip.add(Component.literal("Dia " + day(s)).withStyle(ChatFormatting.GOLD));
             tip.add(Component.literal("De: " + s.getTag().getString("OwnerName")).withStyle(ChatFormatting.GRAY));
         }
-        tip.add(Component.literal("Canjealo en un Buzon de misiones").withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(Component.literal("Canjealo en un la Maquina de informes").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

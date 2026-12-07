@@ -45,52 +45,76 @@ public final class MissionManager {
         data.setDirty();
         ItemStack report = MissionReportItem.create(day, p.getUUID(), p.getGameProfile().getName());
         if (!p.getInventory().add(report)) p.drop(report, false);
-        p.sendSystemMessage(Component.literal("§6§l¡Misión completada! §r§eRecibiste tu Informe de misión. Canjéalo en un Buzón de misiones."));
+        p.sendSystemMessage(Component.literal("§6§l¡Misión completada! §r§eRecibiste tu Informe de misión. Canjéalo en la Máquina de informes."));
         p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1f);
     }
 
-    /** Clic derecho en el buzon con el Informe en la mano principal. */
-    public static void redeem(ServerPlayer p) {
+    /** Clic derecho en la maquina con el Informe en la mano principal: empieza a procesar y entrega al terminar. */
+    public static void redeem(ServerPlayer p, MissionMachineBlockEntity be, net.minecraft.core.BlockPos pos) {
         MinecraftServer server = p.getServer();
         if (server == null) return;
+        net.minecraft.server.level.ServerLevel level = p.serverLevel();
+        if (be.busy(level.getGameTime())) {
+            p.displayClientMessage(Component.literal("\u00A7eLa máquina está procesando otro informe."), true);
+            return;
+        }
         ItemStack held = p.getMainHandItem();
         int day = MissionReportItem.day(held);
         java.util.UUID owner = MissionReportItem.owner(held);
         MissionsData data = MissionsData.get(server);
         Mission m = data.mission(day);
         if (owner == null || m == null) {
-            p.displayClientMessage(Component.literal("§cEste informe ya no es válido."), true);
+            p.displayClientMessage(Component.literal("\u00A7cEste informe ya no es válido."), true);
             return;
         }
         if (!owner.equals(p.getUUID())) {
-            p.displayClientMessage(Component.literal("§cEste informe pertenece a otro jugador."), true);
+            p.displayClientMessage(Component.literal("\u00A7cEste informe pertenece a otro jugador."), true);
             return;
         }
         MissionsData.Progress pr = data.progress(p.getUUID(), day);
         if (pr.claimed) {
             held.shrink(1);
-            p.displayClientMessage(Component.literal("§cYa canjeaste la recompensa de este día."), true);
+            p.displayClientMessage(Component.literal("\u00A7cYa canjeaste la recompensa de este día."), true);
             return;
         }
         if (!data.isActive(day, m)) {
-            p.displayClientMessage(Component.literal("§cEsta misión caducó: solo se podía canjear el día " + day + "."), true);
+            p.displayClientMessage(Component.literal("\u00A7cEsta misión caducó: solo se podía canjear el día " + day + "."), true);
             return;
         }
         pr.claimed = true;
         data.setDirty();
         held.shrink(1);
-        for (Mission.Reward r : m.rewards) {
-            Item it = BuiltInRegistries.ITEM.get(new ResourceLocation(r.item()));
-            int left = r.count();
+        be.startTick = level.getGameTime();
+        be.player = p.getUUID();
+        be.rewards = m.toTag().getList("rewards", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        be.setChanged();
+        level.sendBlockUpdated(pos, be.getBlockState(), be.getBlockState(), 3);
+        level.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8f, 0.7f);
+        level.scheduleTick(pos, be.getBlockState().getBlock(), MissionMachineBlockEntity.DELIVER_TICKS);
+    }
+
+    /** Fin del procesado: entrega las recompensas guardadas en la maquina (al jugador, o al suelo si no esta). */
+    public static void deliver(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, MissionMachineBlockEntity be) {
+        if (be.rewards.isEmpty()) return;
+        ServerPlayer p = be.player == null ? null : level.getServer().getPlayerList().getPlayer(be.player);
+        for (int i = 0; i < be.rewards.size(); i++) {
+            var e = be.rewards.getCompound(i);
+            ResourceLocation rl = ResourceLocation.tryParse(e.getString("item"));
+            if (rl == null || !BuiltInRegistries.ITEM.containsKey(rl)) continue;
+            Item it = BuiltInRegistries.ITEM.get(rl);
+            int left = Math.max(1, e.getInt("count"));
             while (left > 0) {
                 int c = Math.min(left, Math.max(1, it.getMaxStackSize()));
                 ItemStack s = new ItemStack(it, c);
-                if (!p.getInventory().add(s)) p.drop(s, false);
+                if (p == null || !p.getInventory().add(s)) net.minecraft.world.level.block.Block.popResource(level, pos.above(), s);
                 left -= c;
             }
         }
-        p.sendSystemMessage(Component.literal("§a§l¡Recompensa canjeada! §r§7(día " + day + ")"));
-        p.level().playSound(null, p.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1f, 1f);
+        if (p != null) p.sendSystemMessage(Component.literal("\u00A7a\u00A7l¡Recompensa canjeada!"));
+        level.playSound(null, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 1f, 1f);
+        be.rewards = new net.minecraft.nbt.ListTag();
+        be.player = null;
+        be.setChanged();
     }
 
     /** Texto de las misiones activas del jugador (para /mision). */
@@ -106,7 +130,7 @@ public final class MissionManager {
             if (!data.isActive(day, m)) continue;
             any = true;
             MissionsData.Progress pr = data.progressOrNull(p.getUUID(), day);
-            String st = pr != null && pr.claimed ? "§a[canjeada]" : pr != null && pr.done ? "§b[canjéala en el buzón]"
+            String st = pr != null && pr.claimed ? "§a[canjeada]" : pr != null && pr.done ? "§b[canjéala en la máquina]"
                     : "§f" + (pr == null ? 0 : pr.count) + "/" + m.amount;
             p.sendSystemMessage(Component.literal("§7Día " + day + ": §f").append(m.describe()).append(Component.literal(" " + st)));
         }

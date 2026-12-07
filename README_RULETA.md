@@ -20,6 +20,6 @@
 - **Tipos**: matar mobs, craftear, consumir, encantar, acción (romper/colocar bloques, pescar, criar), ir a un lugar (x,y,z + radio), hablar con un NPC (por nombre o tipo de mob).
 - **Vigencia**: "solo ese día" (después ya no se completa ni se canjea) o "sigue vigente los días siguientes".
 - **Recompensa**: lista de items con cantidad.
-- Al completar la misión el jugador recibe el **Informe de misión** (ligado a su dueño); se canjea con clic derecho en el **Buzón de misiones** (ambos en la pestaña creativa "Misiones").
+- Al completar la misión el jugador recibe el **Informe de misión** (ligado a su dueño); se canjea con clic derecho en el **Máquina de informes** (ambos en la pestaña creativa "Misiones").
 - `/mision` muestra al jugador sus misiones activas y su progreso.
 - Texturas/modelos de `informe_mision` y `buzon_misiones` son provisionales (`assets/vidas`); se reemplazan con los `.bbmodel`.

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "vidas:buzon_misiones"
+          "name": "vidas:maquina_informes"
         }
       ],
       "conditions": [
