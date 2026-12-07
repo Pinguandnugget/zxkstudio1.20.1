@@ -13,7 +13,7 @@ public class AdminHomeScreen extends Screen {
             RuletaColor.ROSA, RuletaColor.VERDE, RuletaColor.CIAN};
 
     private int px, py, pw, ph;
-    private int tileW, tileH, tileY, tile1X, tile2X;
+    private int tileW, tileH, tileY, tile1X, tile2X, tile3X;
     private int hover = -1;
     private long stopFlash;
 
@@ -27,11 +27,12 @@ public class AdminHomeScreen extends Screen {
         ph = Math.min(height - 24, 232);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
-        tileW = (pw - 36) / 2;
+        tileW = (pw - 48) / 3;
         tileH = ph - 44 - 44;
         tileY = py + 50;
         tile1X = px + 12;
         tile2X = px + 24 + tileW;
+        tile3X = px + 36 + 2 * tileW;
         addRenderableWidget(new AdminUi.FlatButton(px + pw - 82, py + ph - 26, 70, 18, Component.literal("Cerrar"), b -> onClose(), false));
     }
 
@@ -43,9 +44,11 @@ public class AdminHomeScreen extends Screen {
         AdminUi.header(g, font, px + 4, py + 4, pw - 8, 40, "PANEL DE ADMINISTRACION", "ZXK Studio  ·  Ruleta de cubos", px + 52, t);
         AdminUi.cube(g, px + 28, py + 24, 13f, MIX, t * 3.2f, -20f + (float) Math.sin(t * 0.05f) * 6f);
 
-        hover = inside(mx, my, tile1X, tileY, tileW, tileH) ? 0 : inside(mx, my, tile2X, tileY, tileW, tileH) ? 1 : -1;
+        hover = inside(mx, my, tile1X, tileY, tileW, tileH) ? 0 : inside(mx, my, tile2X, tileY, tileW, tileH) ? 1
+                : inside(mx, my, tile3X, tileY, tileW, tileH) ? 2 : -1;
         drawTile(g, 0, tile1X, "CUBOS", "Elige un cubo y escribe su", "titulo y texto de la ruleta", t);
         drawTile(g, 1, tile2X, "DETENER RULETA", "Corta la tirada que este", "en curso para todos", t);
+        drawTile(g, 2, tile3X, "MISIONES", "Misiones por dia, dia", "actual y recompensas", t);
 
         boolean live = RollOverlay.isActive();
         int dot = live ? 0xFFFFFFFF : 0xFF8B8B8B;
@@ -66,6 +69,14 @@ public class AdminHomeScreen extends Screen {
         int cx = x + tileW / 2;
         if (idx == 0) {
             AdminUi.cube(g, cx, y + tileH * 0.36f, Math.min(tileW, tileH) * (h ? 0.25f : 0.22f), MIX, t * (h ? 5f : 2.4f), -22f);
+        } else if (idx == 2) {                                    // icono: el Informe de mision
+            float sc = Math.min(tileW, tileH) / 16f * 0.42f * (h ? 1.12f : 1f);
+            var ps = g.pose();
+            ps.pushPose();
+            ps.translate(cx - 8 * sc, y + tileH * 0.36f - 8 * sc, 0);
+            ps.scale(sc, sc, 1f);
+            g.renderItem(new net.minecraft.world.item.ItemStack(com.zxkstudio.missions.ModItems.REPORT.get()), 0, 0);
+            ps.popPose();
         } else {                                                  // icono de "stop" a base de cuadrados
             int s = Math.min(tileW, tileH) / 3;
             int sx = cx - s / 2, sy = (int) (y + tileH * 0.36f - s / 2f);
@@ -94,6 +105,11 @@ public class AdminHomeScreen extends Screen {
         if (button == 0 && hover == 0) {
             minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
             minecraft.setScreen(new CubosScreen(this));
+            return true;
+        }
+        if (button == 0 && hover == 2) {
+            minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            minecraft.setScreen(new com.zxkstudio.missions.client.MissionsScreen(this));
             return true;
         }
         if (button == 0 && hover == 1) {

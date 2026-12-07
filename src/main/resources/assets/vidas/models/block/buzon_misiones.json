@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "vidas:block/buzon_misiones_top",
+    "side": "vidas:block/buzon_misiones_side",
+    "front": "vidas:block/buzon_misiones_front"
+  }
+}

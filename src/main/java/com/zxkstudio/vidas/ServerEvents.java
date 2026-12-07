@@ -67,6 +67,7 @@ public final class ServerEvents {
         VidasCommand.register(event.getDispatcher());
         com.zxkstudio.ruleta.RuletaAdminCommand.register(event.getDispatcher());
         RankCommand.register(event.getDispatcher());
+        com.zxkstudio.missions.MissionCommand.register(event.getDispatcher());
     }
 
     @SubscribeEvent

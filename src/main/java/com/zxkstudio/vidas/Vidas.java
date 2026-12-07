@@ -18,5 +18,6 @@ public class Vidas {
 
     public Vidas() {
         Network.register();
+        com.zxkstudio.missions.ModItems.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
     }
 }
