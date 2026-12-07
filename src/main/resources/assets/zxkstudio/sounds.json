@@ -16,5 +16,13 @@
         "stream": true
       }
     ]
+  },
+  "ruleta_timbre": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "zxkstudio:ruleta_timbre"
+      }
+    ]
   }
 }

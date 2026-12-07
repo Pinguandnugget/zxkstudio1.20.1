@@ -3,8 +3,6 @@ package com.zxkstudio.ruleta;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.zxkstudio.vidas.net.Network;
-import com.zxkstudio.vidas.net.RollPacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -43,7 +41,7 @@ public final class RuletaAdminCommand {
     }
 
     private static int parar(CommandSourceStack src, Collection<ServerPlayer> players) {
-        for (ServerPlayer p : players) Network.sendTo(p, new RollPacket(RollPacket.STOP, 0));
+        RuletaServer.stopFor(players);
         src.sendSuccess(() -> Component.literal("Ruleta detenida para " + players.size() + " jugador(es)."), true);
         return players.size();
     }
@@ -55,7 +53,7 @@ public final class RuletaAdminCommand {
             src.sendFailure(Component.literal("Color desconocido: " + name));
             return 0;
         }
-        for (ServerPlayer p : players) Network.sendTo(p, new RollPacket(RollPacket.START, color.ordinal()));
+        RuletaServer.startFor(src.getServer(), players, color);
         RuletaColor shown = color;
         src.sendSuccess(() -> Component.literal("Cubo " + shown.name().toLowerCase(Locale.ROOT) + " lanzado a "
                 + players.size() + " jugador(es)."), true);

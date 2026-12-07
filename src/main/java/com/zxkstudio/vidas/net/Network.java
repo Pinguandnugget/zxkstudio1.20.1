@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Network {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Vidas.MODID, "main"),
@@ -27,6 +27,14 @@ public final class Network {
                 SyncLivesPacket::encode, SyncLivesPacket::decode, SyncLivesPacket::handle);
         CHANNEL.registerMessage(1, RollPacket.class,
                 RollPacket::encode, RollPacket::decode, RollPacket::handle);
+        CHANNEL.registerMessage(2, AdminPacket.class,
+                AdminPacket::encode, AdminPacket::decode, AdminPacket::handle);
+        CHANNEL.registerMessage(3, ConfigPacket.class,
+                ConfigPacket::encode, ConfigPacket::decode, ConfigPacket::handle);
+    }
+
+    public static void sendToServer(Object message) {
+        CHANNEL.sendToServer(message);
     }
 
     public static void sendTo(ServerPlayer player, Object message) {

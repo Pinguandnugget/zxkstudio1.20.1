@@ -7,6 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -30,6 +31,9 @@ public final class RollOverlay {
             SoundEvent.createVariableRangeEvent(new ResourceLocation("zxkstudio", "ruleta_cubo"));
     private static final SoundEvent REVIL_SOUND =
             SoundEvent.createVariableRangeEvent(new ResourceLocation("zxkstudio", "ruleta_revil"));
+    /** Timbre de 0,75 s que arranca con su golpe principal en el primer instante (pico a los 15 ms). */
+    private static final SoundEvent CHIME_SOUND =
+            SoundEvent.createVariableRangeEvent(new ResourceLocation("zxkstudio", "ruleta_timbre"));
 
     // linea de tiempo en ticks (20 por segundo)
     private static final int T_APPEAR = 10, T_SPIN_END = 178, T_BURST = 220, T_BURST_END = 246, T_RAYS = 238,
@@ -42,6 +46,7 @@ public final class RollOverlay {
 
     private static final RuletaColor[] faces = new RuletaColor[6];
     private static RuletaColor color;
+    private static String title = "", text = "";
     private static boolean active;
     private static int age;
     private static SimpleSoundInstance cubeSound, revilSound;
@@ -51,9 +56,11 @@ public final class RollOverlay {
     public static boolean isActive() { return active; }
 
     /** Empieza una tirada. Si ya hay una en curso no hace nada (no se puede reiniciar ni apilar). */
-    public static boolean start(RuletaColor c) {
+    public static boolean start(RuletaColor c, String chatTitle, String chatText) {
         if (active) return false;
         color = c;
+        title = chatTitle == null ? "" : chatTitle;
+        text = chatText == null ? "" : chatText;
         // indices de CubeRenderer: 0 frente, 1 atras, 2 derecha, 3 izquierda, 4 abajo, 5 arriba
         faces[0] = c;
         int[] order = {5, 2, 3, 1, 4};
@@ -80,12 +87,23 @@ public final class RollOverlay {
     }
 
     /** Paquete del servidor: accion 0 = tirar el color, 1 = parar. */
-    public static void onPacket(int action, int colorIndex) {
+    public static void onPacket(int action, int colorIndex, String chatTitle, String chatText) {
         if (action == 1) {
             forceStop();
         } else if (colorIndex >= 0 && colorIndex < RuletaColor.values().length) {
-            start(RuletaColor.values()[colorIndex]);
+            start(RuletaColor.values()[colorIndex], chatTitle, chatText);
         }
+    }
+
+    /**
+     * Fin de la animacion: el mensaje del cubo entra al chat y suena el timbre EN EL MISMO TICK, justo cuando
+     * se apaga el overlay. Si un admin fuerza el stop, no hay mensaje ni timbre.
+     */
+    private static void announce(Minecraft mc) {
+        if (!RollChat.isEmpty(title, text)) {
+            for (Component line : RollChat.lines(color, title, text)) mc.gui.getChat().addMessage(line);
+        }
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(CHIME_SOUND, 1.0f, 1.0f));
     }
 
     private static int totalTicks() {
@@ -111,6 +129,7 @@ public final class RollOverlay {
         if (age >= totalTicks()) {
             active = false;
             cubeSound = revilSound = null;
+            announce(mc);
         }
     }
 
@@ -226,7 +245,7 @@ public final class RollOverlay {
 
         // ---- pin dorado con la gema del color que mira al frente (verde cuando ya es zombie)
         float pr = zombie >= 2.4f ? GREEN[0] : fr, pg = zombie >= 2.4f ? GREEN[1] : fg, pb = zombie >= 2.4f ? GREEN[2] : fb;
-        CubeRollRenderer.pin(g, cx, cy - 1.55f * base * scale, 0.66f * base * scale, pr, pg, pb, Math.min(alpha, clamp01(t / 8f)));
+        CubeRollRenderer.pin(g, cx, cy - 1.62f * base * scale, 0.68f * base * scale, pr, pg, pb, Math.min(alpha, clamp01(t / 8f)));
 
         // ---- destellos grandes sobre las caras mientras esta quieto
         if (t >= 196f && t < T_SHRINK) {

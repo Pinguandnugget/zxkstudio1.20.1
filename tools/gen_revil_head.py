@@ -1,7 +1,7 @@
 """Extrae del video "ruleta invoca zombi" la cabeza de zombie verde (24 frames limpios) y arma el spritesheet.
 
-Cada frame se recorta, se reduce a 160x220 y se le calcula alpha quitando el fondo negro/rojizo.
-Salida: revil_head.png (6 columnas x 4 filas, 960x880).
+Cada frame se recorta, se reduce a 320x440 y se le calcula alpha quitando el fondo negro/rojizo.
+Salida: revil_head.png (6 columnas x 4 filas, 1920x1760).
 Uso: python3 gen_revil_head.py <video.mp4> <salida.png> [preview.png]"""
 import subprocess, sys, tempfile, os
 import numpy as np
@@ -9,7 +9,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 CROP = (640, 160, 1280, 1040)            # x0, y0, x1, y1 (640x880 del frame 1920x1080)
-FW, FH, COLS, ROWS = 160, 220, 6, 4
+FW, FH, COLS, ROWS = 320, 440, 6, 4
 TIMES = [25.1 + 0.1 * i for i in range(8)] + [26.0] + [26.2 + 0.1 * i for i in range(15)]   # sin el parpadeo oscuro de 26.1 s
 
 

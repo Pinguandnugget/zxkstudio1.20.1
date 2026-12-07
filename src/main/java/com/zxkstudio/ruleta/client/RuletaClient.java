@@ -17,12 +17,23 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-/** Tecla J (configurable en Controles) para abrir el menu de la ruleta de cubos. */
+/** Tecla J (configurable en Controles) o /ruleta: abre el panel de administracion de la ruleta de cubos. */
 public final class RuletaClient {
     public static final KeyMapping OPEN_KEY = new KeyMapping("key.zxkstudio.ruleta",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.zxkstudio");
 
     private RuletaClient() {}
+
+    /** Abre el panel de administracion (solo admins; el servidor lo vuelve a comprobar en cada accion). */
+    private static void openPanel() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        if (AdminClientState.isAdmin()) {
+            mc.setScreen(new AdminHomeScreen());
+        } else {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal("Solo los administradores pueden abrir este panel."), true);
+        }
+    }
 
     @Mod.EventBusSubscriber(modid = Vidas.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModBus {
@@ -48,7 +59,7 @@ public final class RuletaClient {
             e.getDispatcher().register(Commands.literal("ruleta").executes(ctx -> {
                 Minecraft mc = Minecraft.getInstance();
                 // el chat se cierra despues de ejecutar el comando; abrimos el menu en el siguiente tick
-                mc.tell(() -> mc.setScreen(new RuletaMenuScreen()));
+                mc.tell(RuletaClient::openPanel);
                 return Command.SINGLE_SUCCESS;
             }));
         }
@@ -69,7 +80,7 @@ public final class RuletaClient {
             Minecraft mc = Minecraft.getInstance();
             RollOverlay.tick();
             while (OPEN_KEY.consumeClick()) {
-                if (mc.player != null && mc.screen == null) mc.setScreen(new RuletaMenuScreen());
+                if (mc.player != null && mc.screen == null) openPanel();
             }
         }
     }

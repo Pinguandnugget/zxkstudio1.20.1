@@ -144,9 +144,9 @@ public final class CubeRollRenderer {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         g.setColor(1f, 1f, 1f, CubeRenderer.Mth01(alpha));
-        g.blit(PIN, -32, -40, 0, 0, 64, 80, 64, 80);
+        g.blit(PIN, -32, -40, 64, 80, 0f, 0f, 256, 320, 256, 320);
         g.setColor(r, gr, b, CubeRenderer.Mth01(alpha));
-        g.blit(GEM, -16, -40 + 12, 0, 0, 32, 32, 32, 32);          // gema centrada en el engaste (32, 28)
+        g.blit(GEM, -16, -40 + 12, 32, 32, 0f, 0f, 128, 128, 128, 128);          // gema centrada en el engaste (32, 28)
         g.setColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
         ps.popPose();
@@ -166,7 +166,7 @@ public final class CubeRollRenderer {
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         g.setColor(r, gr, b, CubeRenderer.Mth01(alpha));
-        g.blit(tex, -128, -128, 0, 0, 256, 256, 256, 256);
+        g.blit(tex, -128, -128, 256, 256, 0f, 0f, 512, 512, 512, 512);
         g.setColor(1f, 1f, 1f, 1f);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();

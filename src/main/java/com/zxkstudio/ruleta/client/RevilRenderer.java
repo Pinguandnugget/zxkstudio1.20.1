@@ -16,8 +16,9 @@ import java.util.Random;
  */
 public final class RevilRenderer {
     private static final ResourceLocation HEAD = new ResourceLocation("zxkstudio", "textures/gui/revil/revil_head.png");
-    private static final int FW = 160, FH = 220, COLS = 6, FRAMES = 24, SHEET_W = 960, SHEET_H = 880;
-    private static final int STRIP = 5, STRIPS = FH / STRIP;
+    private static final int FW = 320, FH = 440, COLS = 6, FRAMES = 24, SHEET_W = 1920, SHEET_H = 1760;
+    private static final int STRIP = 10, STRIPS = FH / STRIP;
+    private static final float K = FW / 160f;          // el sprite tiene el doble de resolucion que el diseño original (160x220)
     /** Duracion en ticks (14,58 s = lo que dura el audio ruleta_revil.ogg). */
     public static final int TICKS = 292;
     private static final int GREEN = 0xFF6BE040, WHITE = 0xFFFFFFFF, PINK = 0xFFFF6A86;
@@ -97,25 +98,25 @@ public final class RevilRenderer {
         PoseStack ps = g.pose();
 
         if (visible && al > 0.01f) {
-            float jx = (vr.nextFloat() - 0.5f) * 2f * gl * 10f, jy = (vr.nextFloat() - 0.5f) * gl * 5f;
+            float jx = (vr.nextFloat() - 0.5f) * 2f * gl * 10f * K * s, jy = (vr.nextFloat() - 0.5f) * gl * 5f * K * s;
             if (gl > 0.3f) {                                             // borron: copias estiradas
                 for (int i = 1; i <= 3; i++) {
                     float q = gl * i / 3f;
-                    head(g, ps, cx + jx * 0.3f, cy + jy + q * 8f * s, s * (1f + q * 0.16f), s * (1f + q * 0.42f), frame,
+                    head(g, ps, cx + jx * 0.3f, cy + jy + q * 8f * K * s, s * (1f + q * 0.16f), s * (1f + q * 0.42f), frame,
                             0.75f, 1f, 0.75f, 0.20f * al, 0f, vr);
                 }
             }
             if (gl > 0.12f) {                                            // aberracion cromatica
-                head(g, ps, cx + jx - gl * 7f * s * 0.3f, cy + jy, s, s, frame, 1f, 0.15f, 0.15f, 0.55f * al, gl, vr);
-                head(g, ps, cx + jx + gl * 7f * s * 0.3f, cy + jy, s, s, frame, 0.15f, 0.9f, 0.3f, 0.55f * al, gl, vr);
+                head(g, ps, cx + jx - gl * 7f * K * s * 0.3f, cy + jy, s, s, frame, 1f, 0.15f, 0.15f, 0.55f * al, gl, vr);
+                head(g, ps, cx + jx + gl * 7f * K * s * 0.3f, cy + jy, s, s, frame, 0.15f, 0.9f, 0.3f, 0.55f * al, gl, vr);
             }
             head(g, ps, cx + jx, cy + jy, s, s, frame, 1f, 1f, 1f, al, gl, vr);
         }
         // mientras esta apagada solo brillan los ojos
         if (al < 0.6f) {
             float ea = (1f - al) * (0.75f + 0.25f * beat);
-            CubeRenderer.glow(g, cx - 22f * s, cy - 13f * s, 11f * s, 1f, 0.12f, 0.1f, ea);
-            CubeRenderer.glow(g, cx + 36f * s, cy - 15f * s, 11f * s, 1f, 0.12f, 0.1f, ea);
+            CubeRenderer.glow(g, cx - 22f * K * s, cy - 13f * K * s, 11f * K * s, 1f, 0.12f, 0.1f, ea);
+            CubeRenderer.glow(g, cx + 36f * K * s, cy - 15f * K * s, 11f * K * s, 1f, 0.12f, 0.1f, ea);
         }
 
         // rayos pixelados alrededor
@@ -143,7 +144,7 @@ public final class RevilRenderer {
         Random sr = new Random(rnd.nextLong());
         for (int i = 0; i < STRIPS; i++) {
             float dx = 0f;
-            if (gl > 0.05f && sr.nextFloat() < gl * 0.75f) dx = (sr.nextFloat() - 0.5f) * 2f * gl * 22f;
+            if (gl > 0.05f && sr.nextFloat() < gl * 0.75f) dx = (sr.nextFloat() - 0.5f) * 2f * gl * 22f * K;
             if (gl > 0.5f && sr.nextFloat() < (gl - 0.4f) * 0.30f) continue;       // franjas que se pierden
             ps.pushPose();
             ps.translate(x, y, 0);
@@ -158,7 +159,7 @@ public final class RevilRenderer {
 
     /** Rayo pixelado: camino aleatorio de cuadraditos (verde, blanco o rosa). */
     private static void arc(GuiGraphics g, Random r, float cx, float cy, float s) {
-        int px = Math.max(1, Math.round(s * 0.9f));
+        int px = Math.max(1, Math.round(s * K * 0.9f));
         float ang = r.nextFloat() * 6.2832f, rad = (0.35f + r.nextFloat() * 0.6f) * FH * s * 0.62f;
         float x = cx + (float) Math.cos(ang) * rad * 0.85f, y = cy + (float) Math.sin(ang) * rad;
         float dir = r.nextFloat() * 6.2832f;
