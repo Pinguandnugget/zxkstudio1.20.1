@@ -6,7 +6,7 @@
                                       textura y datos de animacion (assets/vidas/machine/maquina_informes.json)
                                       que usa MissionMachineRenderer.
 
-uso: convert_bbmodel.py <informe.bbmodel> <maquina.bbmodel> <carpeta src/main/resources>
+uso: convert_bbmodel.py <informe.bbmodel | - para no regenerarlo> <maquina.bbmodel> <carpeta src/main/resources>
 """
 import base64, json, os, sys
 
@@ -55,13 +55,14 @@ def java_elements(d, elems, off=(8, 0, 8), rot_of=None):
 
 
 # ------------------------------------------------------------------ informe (item)
-d = json.load(open(informe))
-png(d, os.path.join(A, "textures/item/informe_militar.png"))
-disp = d.get("display", {})
-dump({"textures": {"0": "vidas:item/informe_militar", "particle": "vidas:item/informe_militar"},
-      "gui_light": "front",
-      "elements": java_elements(d, d["elements"], off=(0, 0, 0)),
-      "display": disp}, os.path.join(A, "models/item/informe_mision.json"))
+if informe != "-":
+    d = json.load(open(informe))
+    png(d, os.path.join(A, "textures/item/informe_militar.png"))
+    disp = d.get("display", {})
+    dump({"textures": {"0": "vidas:item/informe_militar", "particle": "vidas:item/informe_militar"},
+          "gui_light": "front",
+          "elements": java_elements(d, d["elements"], off=(0, 0, 0)),
+          "display": disp}, os.path.join(A, "models/item/informe_mision.json"))
 
 # ------------------------------------------------------------------ maquina
 d = json.load(open(maquina))
@@ -140,6 +141,10 @@ def walk(n, hidden):
 
 for rt in roots:
     walk(rt, False)
+# Java solo admite coordenadas de -16 a 32: un modelo mas grande que un bloque se encoge solo para el icono
+k = min(1.0, 16.0 / max(e["to"][0] - e["from"][0] for e in elems))
+elems = [dict(e, **{key: [v * k for v in e[key]] for key in ("from", "to", "origin") if key in e}) for e in elems]
+rot_of = {u: (ax, ang, [v * k for v in og]) for u, (ax, ang, og) in rot_of.items()}
 dump({"textures": {"0": "vidas:block/maquina_informes", "particle": "vidas:block/maquina_informes"},
       "texture_size": [rw, rh],
       "elements": java_elements(d, elems, rot_of=rot_of),
