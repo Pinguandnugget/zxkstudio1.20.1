@@ -45,6 +45,17 @@ public final class ServerEvents {
         event.setDisplayname(rank.decorate(player.getGameProfile().getName()));
     }
 
+    // Chat sin los < > de Minecraft: el servidor arma la linea "nombre: mensaje" y la envia el mismo.
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onChat(net.minecraftforge.event.ServerChatEvent event) {
+        event.setCanceled(true);
+        ServerPlayer player = event.getPlayer();
+        player.getServer().getPlayerList().broadcastSystemMessage(net.minecraft.network.chat.Component.empty()
+                .append(player.getDisplayName())
+                .append(": ")
+                .append(event.getMessage()), false);
+    }
+
     // Rangos: prefijo y color en la lista de jugadores (tab).
     @SubscribeEvent
     public static void onTabListName(PlayerEvent.TabListNameFormat event) {

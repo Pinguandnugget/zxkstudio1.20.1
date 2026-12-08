@@ -1,0 +1,5 @@
+{
+  "providers": [
+    {"type": "bitmap", "file": "vidas:font/perro.png", "height": 10, "ascent": 8, "chars": [""]}
+  ]
+}
