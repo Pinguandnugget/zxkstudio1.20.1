@@ -12,5 +12,6 @@
   "ruleta.zxkstudio.color.azul": "Blue",
   "ruleta.zxkstudio.color.morado": "Purple",
   "ruleta.zxkstudio.color.rosa": "Pink",
-  "ruleta.zxkstudio.busy": "A roll is already in progress"
+  "ruleta.zxkstudio.busy": "A roll is already in progress",
+  "vidas.chat.format": "%s: %s"
 }

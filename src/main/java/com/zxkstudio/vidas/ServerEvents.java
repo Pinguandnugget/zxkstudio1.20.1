@@ -52,7 +52,7 @@ public final class ServerEvents {
         MinecraftServer server = player.getServer();
         if (server == null) return;
         Rank rank = RankManager.get(server, player.getUUID());
-        event.setDisplayName(rank.decorate(player.getGameProfile().getName()));
+        event.setDisplayName(rank.decorateTab(player.getGameProfile().getName()));
     }
 
     @SubscribeEvent
