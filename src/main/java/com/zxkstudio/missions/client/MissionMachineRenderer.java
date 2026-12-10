@@ -5,11 +5,14 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.zxkstudio.missions.MissionMachineBlock;
 import com.zxkstudio.missions.MissionMachineBlockEntity;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix3f;
@@ -46,8 +49,23 @@ public class MissionMachineRenderer implements BlockEntityRenderer<MissionMachin
         ps.mulPose(Axis.YP.rotationDegrees(180f - dir.toYRot()));      // el modelo mira al norte (-Z)
         ps.scale(1f / 16f, 1f / 16f, 1f / 16f);
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(MachineModel.TEXTURE));
-        for (MachineModel.Node n : model.roots) node(model, anim, t, n, ps, vc, light, overlay);
+        int lit = brightest(level, be.getBlockPos(), light);
+        for (MachineModel.Node n : model.roots) node(model, anim, t, n, ps, vc, lit, overlay);
         ps.popPose();
+    }
+
+    /**
+     * La luz en la propia posicion del bloque puede ser 0 (el bloque ocupa su celda) y el modelo, de 4x4 bloques,
+     * salia todo negro salvo las partes con brillo. Se usa la luz mas clara entre el bloque y sus 6 vecinos.
+     */
+    private static int brightest(Level level, BlockPos pos, int own) {
+        int sky = LightTexture.sky(own), blk = LightTexture.block(own);
+        for (Direction d : Direction.values()) {
+            int l = LevelRenderer.getLightColor(level, pos.relative(d));
+            sky = Math.max(sky, LightTexture.sky(l));
+            blk = Math.max(blk, LightTexture.block(l));
+        }
+        return LightTexture.pack(blk, sky);
     }
 
     private static void node(MachineModel m, MachineModel.Anim a, float t, MachineModel.Node n, PoseStack ps,
