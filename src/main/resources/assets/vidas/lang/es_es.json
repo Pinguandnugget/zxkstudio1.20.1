@@ -1,5 +1,18 @@
 {
   "item.vidas.informe_mision": "Informe de misión",
   "block.vidas.maquina_informes": "Máquina de informes",
-  "block.vidas.fogata_campamento": "Fogata de campamento"
+  "block.vidas.fogata_campamento": "Fogata de campamento",
+  "item.vidas.diente": "Diente",
+  "item.vidas.diente_de_oro": "Diente de Oro",
+  "block.vidas.pozo_deseos": "Pozo de los Deseos",
+  "block.vidas.pozo_parte": "Pozo de los Deseos",
+  "itemGroup.vidas.pozo": "Pozo de los Deseos",
+  "item.vidas.diente.tooltip": "Haz clic derecho para recuperar un deseo.",
+  "item.vidas.diente_de_oro.tooltip": "Cumple un deseo en el pozo sin gastar tus dientes.",
+  "pozo.deseos.lleno": "Ya tienes todos tus deseos.",
+  "pozo.deseos.recuperado": "Recuperaste un deseo.",
+  "pozo.ocupado": "El pozo ya está cumpliendo un deseo.",
+  "pozo.sin_deseos": "No tienes deseos ni dientes de oro.",
+  "pozo.no_caido": "Esa persona ya no está caída.",
+  "pozo.lejos": "Estás demasiado lejos del pozo."
 }

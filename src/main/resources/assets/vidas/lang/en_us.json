@@ -1,5 +1,18 @@
 {
   "item.vidas.informe_mision": "Mission Report",
   "block.vidas.maquina_informes": "Report Machine",
-  "block.vidas.fogata_campamento": "Military Campfire"
+  "block.vidas.fogata_campamento": "Military Campfire",
+  "item.vidas.diente": "Tooth",
+  "item.vidas.diente_de_oro": "Golden Tooth",
+  "block.vidas.pozo_deseos": "Wishing Well",
+  "block.vidas.pozo_parte": "Wishing Well",
+  "itemGroup.vidas.pozo": "Wishing Well",
+  "item.vidas.diente.tooltip": "Right click to recover a wish.",
+  "item.vidas.diente_de_oro.tooltip": "Grants a wish at the well without spending your teeth.",
+  "pozo.deseos.lleno": "You already have all your wishes.",
+  "pozo.deseos.recuperado": "You recovered a wish.",
+  "pozo.ocupado": "The well is already granting a wish.",
+  "pozo.sin_deseos": "You have no wishes or golden teeth.",
+  "pozo.no_caido": "That person is no longer fallen.",
+  "pozo.lejos": "You are too far from the well."
 }

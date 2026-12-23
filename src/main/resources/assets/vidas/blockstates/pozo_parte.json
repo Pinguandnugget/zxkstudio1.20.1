@@ -1,0 +1,31 @@
+{
+ "variants": {
+  "dx=0,dz=0": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=0,dz=1": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=0,dz=2": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=1,dz=0": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=1,dz=1": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=1,dz=2": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=2,dz=0": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=2,dz=1": {
+   "model": "vidas:block/pozo_parte"
+  },
+  "dx=2,dz=2": {
+   "model": "vidas:block/pozo_parte"
+  }
+ }
+}
